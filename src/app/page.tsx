@@ -1,69 +1,83 @@
-import Image from "next/image";
+import Link from "next/link";
+import { ChevronDown } from "lucide-react";
+import { MoneyDemo } from "@/components/money-demo";
+import { ButtonLink, Logo } from "@/components/ui";
 
-export default function Home() {
+const faqs = [
+  ["Who controls my money?", "USDC on Solana sits in a wallet only you hold the keys to. Once you top up your virtual card, that part becomes a prepaid balance held by the card provider, not by you. Everkeep shows the two separately."],
+  ["Do I need SOL?", "Not to get started. We pay to deliver your USDC, and add a small, one-time amount of SOL for network fees to qualifying first transfers. You do need a little ETH on Base to send."],
+  ["What does it cost?", "Circle may charge a small fee on fast transfers. The virtual card has an issuing price and a top-up fee set by the card provider. You see every fee before you confirm."],
+  ["Where does my spare change come from?", "From the amount you set aside for investing in your own wallet. Your card is charged only the real price."],
+  ["Are tokenized stocks the same as shares?", "No. They are tokens issued by third parties that track a stock's price. They may not include voting rights or dividends, aren't offered in every country, and can lose value. Everkeep never buys one without your approval."],
+  ["What if I lose my device?", "Your 12 recovery words restore the wallet in Everkeep, or in other Solana wallets such as Phantom. We can't recover them for you."],
+];
+const mint = process.env.NEXT_PUBLIC_EVERKEEP_TOKEN_MINT;
+
+export default function Landing() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
+    <>
+      <header className="mx-auto flex max-w-6xl items-center justify-between px-4 py-5 sm:px-8"><Logo /><ButtonLink href="/start" look="quiet">Open app</ButtonLink></header>
+      <main>
+        <section className="mx-auto grid max-w-6xl items-center gap-12 px-4 pt-8 pb-20 sm:px-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:pt-14 lg:pb-28">
+          <div>
+            <h1 className="text-[44px] leading-[1.04] font-semibold sm:text-[60px]">Your money moves. Your future grows.</h1>
+            <p className="mt-6 max-w-md text-lg leading-relaxed text-muted">Bring USDC to Solana, spend with your virtual card and turn spare change into investments.</p>
+            <div className="mt-9 flex flex-wrap gap-3"><ButtonLink href="/start">Start with USDC</ButtonLink><ButtonLink look="quiet" href="#how">Explore Everkeep</ButtonLink></div>
+          </div>
+          <Hero />
+        </section>
+        <section id="how" className="border-y border-line bg-white">
+          <div className="mx-auto max-w-6xl px-4 py-16 sm:px-8 sm:py-24">
+            <h2 className="max-w-2xl text-[32px] leading-tight font-semibold sm:text-[42px]">Follow a few hundred dollars through Everkeep</h2>
+            <p className="mt-4 mb-12 max-w-xl text-lg text-muted">Move the sliders and tick a purchase. Each one is rounded up to the next dollar.</p>
+            <MoneyDemo />
+          </div>
+        </section>
+        <section className="mx-auto max-w-6xl px-4 py-16 sm:px-8 sm:py-24">
+          <h2 className="max-w-2xl text-[32px] leading-tight font-semibold sm:text-[42px]">You always know who holds what</h2>
+          <div className="mt-10 grid gap-px overflow-hidden rounded-card bg-line md:grid-cols-3">
+            {[["In your wallet", "You hold it", "USDC you bring over, your investing reserve and your spare change. Everkeep can't move any of it without your approval."],
+              ["On your virtual card", "The card provider holds it", "A prepaid balance for everyday payments. You choose when to top up and how much, and can freeze the card at any time."],
+              ["In your investments", "You hold the tokens", "Tokenized stocks arrive in your own Solana wallet. Availability depends on where you live."]].map(([a, b, c]) => (
+              <div key={a} className="bg-surface p-7"><p className="text-muted">{a}</p><h3 className="mt-1 text-2xl font-semibold">{b}</h3><p className="mt-4 leading-relaxed text-muted">{c}</p></div>
+            ))}
+          </div>
+        </section>
+        <section className="mx-auto max-w-6xl px-4 pb-20 sm:px-8 sm:pb-28">
+          <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+            <h2 className="text-[32px] leading-tight font-semibold">Questions worth asking</h2>
+            <div className="border-t border-line">
+              {faqs.map(([q, a]) => <details key={q} className="group border-b border-line"><summary className="flex min-h-15 list-none items-center justify-between gap-4 text-lg font-medium">{q}<ChevronDown className="size-5 shrink-0 text-muted transition-transform group-open:rotate-180" aria-hidden /></summary><p className="max-w-2xl pb-6 leading-relaxed text-muted">{a}</p></details>)}
+            </div>
+          </div>
+        </section>
+        <section className="bg-pine text-paper"><div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-8 px-4 py-14 sm:px-8 sm:py-20"><h2 className="max-w-xl text-[32px] leading-tight font-semibold sm:text-[42px]">Bring your money to Solana. Spend it. Invest the change.</h2><ButtonLink look="soft" href="/start">Get started</ButtonLink></div></section>
       </main>
-    </div>
+      <footer className="mx-auto max-w-6xl px-4 py-10 text-sm leading-relaxed text-muted sm:px-8">
+        <Logo />
+        <p className="mt-5 max-w-3xl">Everkeep is not a bank or a broker and doesn&apos;t give investment advice. Balances are not insured. Tokenized stocks carry risk, have eligibility restrictions and may not give you the rights of ordinary shares.</p>
+        {mint && <p className="mt-3 break-all">EVERKEEP token on Solana: {mint}</p>}
+        <p className="mt-3"><Link className="underline underline-offset-2" href="/start">Open app</Link></p>
+      </footer>
+    </>
+  );
+}
+
+/** A purchase being split: the card pays the price, the vault keeps the change. */
+function Hero() {
+  return (
+    <figure className="relative mx-auto w-full max-w-[520px] rounded-[20px] bg-mint px-5 pt-8 pb-7 sm:px-9 sm:pt-10">
+      <div className="relative flex aspect-[1.586] w-[86%] flex-col justify-between overflow-hidden rounded-[18px] bg-pine p-5 text-paper sm:p-7">
+        <svg viewBox="0 0 400 252" className="absolute inset-0 size-full" aria-hidden><path d="M400 40C300 60 270 150 160 170S20 200 0 252h400z" fill="#1b4a3a" /><path d="M400 120c-70 10-110 70-190 84S70 230 50 252h350z" fill="#256349" /></svg>
+        <span className="relative text-lg font-semibold">Everkeep</span>
+        <span className="relative flex items-end justify-between"><span className="tnum tracking-[0.12em]">•••• 0000</span><span className="text-sm text-mint">Virtual card</span></span>
+      </div>
+      <div className="relative -mt-9 ml-auto w-[80%] rounded-card bg-white p-5">
+        <div className="flex justify-between"><span className="font-medium">Corner cafe</span><span className="tnum font-semibold">$8.40</span></div>
+        <div className="mt-4 flex h-9 gap-[3px] overflow-hidden rounded-md text-[13px] font-semibold"><span className="flex flex-[84] items-center bg-surface px-3">Card pays $8.40</span><span className="flex-[16] bg-[#e9c46a]" /></div>
+        <div className="mt-3 flex justify-between text-[15px]"><span className="text-muted">You keep</span><span className="tnum font-semibold text-leaf-dark">$0.60 to invest</span></div>
+      </div>
+      <figcaption className="mt-5 text-sm text-leaf-dark">Example purchase, rounded up to $9.00</figcaption>
+    </figure>
   );
 }
