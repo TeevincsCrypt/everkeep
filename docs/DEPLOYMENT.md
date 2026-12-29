@@ -5,9 +5,9 @@ Start on the test network. Move to mainnet only after a full test journey works.
 ## 1. Database
 
 1. Create a Supabase project and copy the **Transaction pooler** connection string.
-2. Run `DATABASE_URL="..." npm run db:migrate`.
+2. Each production deploy on Vercel applies new migrations before building, and stops if one fails. Anywhere else, run `DATABASE_URL="..." npm run db:migrate`.
 
-Row level security is on for every table with no public policies, so Supabase's public API can't read anything. The app connects as the table owner.
+Row level security is on for every table with no public policies, so Supabase's public API can't read anything. The app must connect as the role that owns the tables. A dedicated role with only `usage` and `create` on the `public` schema is enough.
 
 ## 2. Vercel
 
