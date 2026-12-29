@@ -6,7 +6,7 @@ import { reconcile } from "@/server/reconcile";
 
 export const maxDuration = 60;
 
-/** Finishes work people walked away from. Vercel Cron sends CRON_SECRET as a bearer token. */
+/** Finishes work people walked away from. Vercel Schedules sends CRON_SECRET as a bearer token. */
 export async function GET(req: Request) {
   const want = Buffer.from(`Bearer ${required("CRON_SECRET")}`);
   const got = Buffer.from(req.headers.get("authorization") ?? "");

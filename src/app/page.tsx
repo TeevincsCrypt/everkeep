@@ -20,7 +20,7 @@ export default function Landing() {
       <main>
         <section className="mx-auto grid max-w-6xl items-center gap-12 px-4 pt-8 pb-20 sm:px-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:pt-14 lg:pb-28">
           <div>
-            <h1 className="text-[44px] leading-[1.04] font-semibold sm:text-[60px]">Your money moves. Your future grows.</h1>
+            <h1 className="text-[44px] leading-[1.04] font-semibold sm:text-[60px]"><span className="block">Your money moves.</span> <span className="block">Your future grows.</span></h1>
             <p className="mt-6 max-w-md text-lg leading-relaxed text-muted">Bring USDC to Solana, spend with your virtual card and turn spare change into investments.</p>
             <div className="mt-9 flex flex-wrap gap-3"><ButtonLink href="/start">Start with USDC</ButtonLink><ButtonLink look="quiet" href="#how">Explore Everkeep</ButtonLink></div>
           </div>

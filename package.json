@@ -9,7 +9,8 @@
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "db:migrate": "node scripts/migrate.mjs"
+    "db:migrate": "node scripts/migrate.mjs",
+    "relayer:new": "node scripts/new-relayer.mjs"
   },
   "dependencies": {
     "@fontsource-variable/instrument-sans": "^6.0.0",

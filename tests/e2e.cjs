@@ -46,7 +46,9 @@ const out = process.argv[2], url = process.env.E2E_URL || "http://localhost:3000
   const me = await page.evaluate(() => fetch("/api/me").then((r) => r.json()));
   assert.equal(me.baseAddress, account.address);
   await page.waitForTimeout(1500); await shot("add");
-  for (const p of ["", "/allocate", "/vault", "/portfolio", "/activity", "/settings"]) {
+  // Optional: fill the local test database so populated layouts can be checked by eye.
+  if (process.env.E2E_SEED) require("node:child_process").execSync(process.env.E2E_SEED, { env: { ...process.env, SEED_ADDRESS: account.address }, stdio: "inherit" });
+  for (const p of ["", "/card", "/allocate", "/vault", "/portfolio", "/activity", "/settings"]) {
     await page.goto(`${url}/app${p}`); await page.locator("h1").waitFor(); await shot(`app${p.replace("/", "-")}`);
   }
   await page.getByRole("button", { name: "Show recovery words" }).click();
@@ -70,11 +72,11 @@ const out = process.argv[2], url = process.env.E2E_URL || "http://localhost:3000
   assert.equal((await post(anon, "/api/auth/verify", { address: account.address, nonce: n.nonce, signature: good })).status(), 401, "a used code can't be replayed");
 
   await page.setViewportSize({ width: 390, height: 844 });
-  for (const p of ["/", "/start", "/app", "/app/add", "/app/allocate", "/app/vault", "/app/portfolio", "/app/activity", "/app/settings"]) {
+  for (const p of ["/", "/start", "/app", "/app/add", "/app/card", "/app/allocate", "/app/vault", "/app/portfolio", "/app/activity", "/app/settings"]) {
     await page.goto(url + p); await page.waitForTimeout(700);
     const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     assert(over <= 0, `${p} scrolls sideways by ${over}px`);
-    if (["/", "/app", "/app/vault"].includes(p)) await shot(`m${p.replaceAll("/", "-")}`);
+    if (["/", "/app", "/app/card", "/app/vault"].includes(p)) await shot(`m${p.replaceAll("/", "-")}`);
   }
   assert.deepEqual(problems, []);
   console.log("e2e ok", me.baseAddress);
