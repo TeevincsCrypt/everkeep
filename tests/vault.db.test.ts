@@ -1,8 +1,9 @@
-import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { db, type Tx } from "@/server/db";
 import { getBalances, InsufficientFunds, lockUser, move } from "@/server/ledger";
 import { type CardTxn, fundRoundups, recordCardTransaction } from "@/server/vault";
 
+vi.mock("server-only", () => ({}));
 const run = process.env.DATABASE_URL ? describe : describe.skip;
 
 run("ledger and Change Vault (Postgres)", () => {
