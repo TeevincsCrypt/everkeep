@@ -1,17 +1,111 @@
 "use client";
+import { useEffect, useRef, useState } from "react";
 import { ActivityList, activityItems } from "@/components/activity";
 import { useOverview } from "@/components/overview";
-import { Empty, Page, Section } from "@/components/ui";
-import { formatUsd } from "@/lib/money";
+import { Button, ButtonLink, Dialog, Empty, Field, Notice, Page, Row, Section } from "@/components/ui";
+import { api, explain } from "@/lib/api";
+import { formatUsd, parseUsd, toDecimal } from "@/lib/money";
+import { suggestAsset } from "@/lib/merchants";
+import { signTransaction } from "@/lib/sign";
 import { summarize } from "@/lib/types";
 
+type Asset = { ticker: string; symbol: string; name: string; mint: string; price: number | null; change24h: number | null; logo: string | null };
+const usd = (n: number) => n.toLocaleString("en-US", { style: "currency", currency: "USD" });
+
 export default function Portfolio() {
-  const { data } = useOverview();
-  const items = activityItems({ ...data, transfers: [], sponsorships: [], cardTransactions: [], roundups: [], allocations: [] });
+  const { data, refresh } = useOverview();
+  const on = data.capabilities.investing;
+  const [assets, setAssets] = useState<Asset[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
+  const [buying, setBuying] = useState<Asset | null>(null);
+  useEffect(() => { if (on) api<{ assets: Asset[] }>("/assets").then((r) => setAssets(r.assets), (e) => setError(explain(e))); }, [on]);
+
+  const preferred = data.preferences?.selected_assets ?? [];
+  const change = BigInt(data.ledger.change);
+  const lastShop = data.roundups.find((r) => r.status === "saved" && r.suggested_company)?.merchant ?? null;
+  const suggestion = assets && suggestAsset(lastShop, assets.map((a) => a.ticker), preferred);
+  const suggested = suggestion && assets?.find((a) => a.ticker === suggestion.ticker);
+  const items = activityItems({ ...data, transfers: [], sponsorships: [], cardTransactions: [], cardPayments: [], roundups: [], allocations: [] });
+
+  const held = new Map<string, { asset: string; cost: bigint; qty: number; mint: string }>();
+  for (const i of data.investments.filter((x) => x.status === "completed")) {
+    const h = held.get(i.asset_mint) ?? { asset: i.asset, cost: 0n, qty: 0, mint: i.asset_mint };
+    h.cost += BigInt(i.amount);
+    h.qty += Number(i.token_quantity ?? 0) / 10 ** (i.token_decimals ?? 0);
+    held.set(i.asset_mint, h);
+  }
+
+  async function toggle(ticker: string) {
+    const p = data.preferences;
+    const next = preferred.includes(ticker) ? preferred.filter((t) => t !== ticker) : [ticker, ...preferred].slice(0, 12);
+    try {
+      await api("/preferences", { method: "PUT", body: { roundupsEnabled: p?.roundups_enabled ?? true, roundTo: p?.round_to === "5000000" ? "5" : "1", minPurchase: toDecimal(BigInt(p?.min_purchase ?? 0)), mode: p?.mode ?? "invest", threshold: toDecimal(BigInt(p?.investment_threshold ?? 25_000_000)), assets: next } });
+      await refresh();
+    } catch (e) { setError(explain(e)); }
+  }
+  const shown = (assets ?? []).filter((a) => `${a.ticker} ${a.name}`.toLowerCase().includes(query.toLowerCase())).slice(0, 40);
   return (
     <Page title="Investments" intro="Tokenized stocks bought with your spare change, held in your own Solana wallet.">
-      <p className="text-muted">Invested, at cost</p><p className="tnum mt-1 text-[44px] leading-none font-semibold">{formatUsd(summarize(data).invested)}</p>
-      <Section title="History">{items.length ? <ActivityList items={items} /> : <Empty title="No investments yet">When your Change Vault reaches your goal, you can choose a company and approve the purchase here.</Empty>}</Section>
+      <div className="flex flex-wrap gap-x-14 gap-y-5"><div><p className="text-muted">Invested, at cost</p><p className="tnum mt-1 text-[44px] leading-none font-semibold">{formatUsd(summarize(data).invested)}</p></div><div><p className="text-muted">Change ready to invest</p><p className="tnum mt-1 text-[44px] leading-none font-semibold text-leaf-dark">{formatUsd(change)}</p></div></div>
+      {error && <div className="mt-6"><Notice tone="bad">{error}</Notice></div>}
+      {suggested && change >= 1_000_000n && <section className="mt-8 flex flex-wrap items-center justify-between gap-4 rounded-card bg-mint p-6"><div><p className="text-lg font-semibold">Invest your change in {suggested.name}?</p><p className="mt-1 text-leaf-dark">{suggestion.reason === "merchant" ? `Suggested because you shopped at ${lastShop}.` : "Your preferred company."} Nothing is bought until you approve.</p></div><Button onClick={() => setBuying(suggested)}>Review</Button></section>}
+      {held.size > 0 && <Section title="What you hold"><ul className="divide-y divide-line border-y border-line">{[...held.values()].map((h) => { const price = assets?.find((a) => a.mint === h.mint)?.price; return <li key={h.mint} className="flex items-center justify-between py-3.5"><div><p className="font-medium">{h.asset}</p><p className="tnum text-sm text-muted">{h.qty.toLocaleString("en-US", { maximumFractionDigits: 6 })} tokens</p></div><div className="text-right"><p className="tnum font-medium">{price ? usd(price * h.qty) : "Price unavailable"}</p><p className="tnum text-sm text-muted">Cost {formatUsd(h.cost)}</p></div></li>; })}</ul></Section>}
+      <Section title="Companies">
+        {!on ? <Empty title="Buying isn't available here yet" action={<ButtonLink look="quiet" href="/app/vault">Go to your Change Vault</ButtonLink>}>Tokenized stocks trade only on Solana&apos;s main network, so there is nothing real to buy on this version. Your change keeps adding up, and we won&apos;t show you a pretend purchase.</Empty>
+          : !assets ? !error && <div className="h-40 animate-pulse rounded-card bg-surface" /> : <>
+            <Field label="Find a company" value={query} onChange={(e) => setQuery(e.target.value)} />
+            <ul className="mt-4 divide-y divide-line border-y border-line">
+              {shown.map((a) => (
+                <li key={a.mint} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                  <div className="min-w-0"><p className="truncate font-medium">{a.name}</p><p className="tnum text-sm text-muted">{a.symbol}{a.price ? `, ${usd(a.price)}` : ""}{a.change24h != null ? ` (${a.change24h > 0 ? "+" : ""}${a.change24h.toFixed(1)}% today)` : ""}</p></div>
+                  <div className="flex gap-2"><Button look="quiet" aria-pressed={preferred.includes(a.ticker)} className="aria-pressed:bg-mint" onClick={() => toggle(a.ticker)}>{preferred.includes(a.ticker) ? "Preferred" : "Prefer"}</Button><Button look="soft" disabled={change < 1_000_000n} onClick={() => setBuying(a)}>Invest</Button></div>
+                </li>
+              ))}
+            </ul>
+            {!shown.length && <p className="py-6 text-muted">No supported company matches that.</p>}
+          </>}
+      </Section>
+      <Section title="History">{items.length ? <ActivityList items={items} /> : <Empty title="No investments yet">Purchases you approve will be listed here with their Solana receipt.</Empty>}</Section>
+      <Dialog open={!!buying} onClose={() => setBuying(null)} title={`Invest in ${buying?.name ?? ""}`}>{buying && <Buy asset={buying} max={change} onDone={() => setBuying(null)} />}</Dialog>
     </Page>
+  );
+}
+
+function Buy({ asset, max, onDone }: { asset: Asset; max: bigint; onDone: () => void }) {
+  const { data, refresh } = useOverview();
+  const [text, setText] = useState(toDecimal(max - (max % 10_000n)));
+  const [order, setOrder] = useState<{ id: string; fee: string | null } | null>(null);
+  const [eligible, setEligible] = useState(false);
+  const [pw, setPw] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const key = useRef<string | null>(null);
+  const amount = parseUsd(text);
+  const prepare = () => { key.current ??= crypto.randomUUID(); return api<{ id: string; fee: string | null; transaction: string }>("/investments", { body: { ticker: asset.ticker, amount: text, key: key.current } }); };
+  const run = async (fn: () => Promise<void>) => { setBusy(true); setError(null); try { await fn(); } catch (e) { setError(explain(e)); } setBusy(false); };
+  if (!order) return (
+    <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); void run(async () => setOrder(await prepare())); }}>
+      <Field label="Amount from your Change Vault" inputMode="decimal" value={text} onChange={(e) => { setText(e.target.value); key.current = null; }} hint={`${formatUsd(max)} available, from $1`} />
+      {error && <Notice tone="bad">{error}</Notice>}
+      <Button type="submit" className="w-full" busy={busy} disabled={!amount || amount < 1_000_000n || amount > max}>Review</Button>
+    </form>
+  );
+  return (
+    <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); void run(async () => {
+      // Prices move, so the trade is rebuilt fresh at the moment of approval.
+      const fresh = await prepare();
+      const transaction = await signTransaction(fresh.transaction, data.solanaAddress!, data.solanaWalletType!, pw);
+      await api(`/investments/${fresh.id}`, { body: { transaction, eligible: true } });
+      await refresh();
+      onDone();
+    }); }}>
+      <dl><Row label="You pay">{formatUsd(amount!)}</Row><Row label="You get about">{asset.price ? `${(Number(amount) / 1e6 / asset.price).toFixed(6)} ${asset.symbol}` : asset.symbol}</Row><Row label="Trading fee, included">{order.fee ? `about ${toDecimal(BigInt(order.fee))} USDC` : "Shown in your wallet"}</Row><Row label="Solana network fee">Paid from your SOL</Row></dl>
+      <p className="text-[15px] leading-relaxed text-muted">This is a token from a third-party issuer that tracks the stock&apos;s price. It may not give you voting rights or dividends, and it can lose value.</p>
+      <label className="flex cursor-pointer gap-3 rounded-[10px] bg-surface p-4 text-[15px]"><input type="checkbox" className="mt-0.5 size-5 shrink-0 accent-leaf" checked={eligible} onChange={(e) => setEligible(e.target.checked)} />I&apos;m not a US person, and tokenized stocks are allowed where I live.</label>
+      {data.solanaWalletType === "everkeep" && <Field label="Wallet password" type="password" autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} />}
+      {error && <Notice tone="bad">{error}</Notice>}
+      <Button type="submit" className="w-full" busy={busy} disabled={!eligible}>Approve investment</Button>
+    </form>
   );
 }

@@ -32,7 +32,7 @@ export default function Home() {
             <SplitBar onDark parts={[
               { label: "Spending", amount: BigInt(l.spending) + BigInt(l.card_transit), color: "#d9efdf" }, { label: "Virtual card", amount: s.card, color: "#8fd3ab" },
               { label: "Investing", amount: BigInt(l.investment), color: "#5fc48d" }, { label: "Change Vault", amount: BigInt(l.change) + BigInt(l.invest_transit), color: "#e9c46a" },
-              { label: "Invested, at cost", amount: s.invested, color: "#b7a5e0" }, { label: "Not allocated", amount: s.unallocated ?? 0n, color: "#7f958b" },
+              { label: "Invested, at cost", amount: s.invested, color: "#b7a5e0" }, { label: "Not allocated", amount: s.unallocated, color: "#7f958b" },
             ]} />
           </div>
         </section>

@@ -44,7 +44,7 @@ export default function Allocate() {
     <Page title="Allocate your USDC" intro="Decide what each dollar is for. The USDC stays in your own wallet; this only sets how Everkeep may use it.">
       <SplitBar parts={[
         { label: "Spending", amount: BigInt(data.ledger.spending), color: "#1b7a4b" }, { label: "Investing", amount: BigInt(data.ledger.investment), color: "#5fc48d" },
-        { label: "Change Vault", amount: BigInt(data.ledger.change), color: "#d9a92f" }, { label: "Not allocated", amount: s.unallocated ?? 0n, color: "#b9c2ba" },
+        { label: "Change Vault", amount: BigInt(data.ledger.change), color: "#d9a92f" }, { label: "Not allocated", amount: s.unallocated, color: "#b9c2ba" },
       ]} />
       <form onSubmit={(e) => { e.preventDefault(); if (ok && !busy) void submit(); }} className="mt-10 max-w-md space-y-6">
         <fieldset>

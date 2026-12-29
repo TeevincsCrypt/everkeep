@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-require-imports */
 // Real-browser onboarding check. Needs the app running with a local DATABASE_URL.
 // The injected wallet signs with a throwaway key; chain calls are not faked.
 const { chromium } = require("playwright");

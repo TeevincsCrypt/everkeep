@@ -10,6 +10,7 @@ export const transferStatus: Record<Transfer["status"], [string, Tone]> = {
   awaiting_signature: ["Not sent", "plain"], burn_submitted: ["Confirming on Base", "wait"], awaiting_attestation: ["Verifying", "wait"],
   minting: ["Arriving on Solana", "wait"], completed: ["Completed", "good"], failed: ["Failed", "bad"],
 };
+const paymentStatus: Record<string, [string, Tone]> = { sending: ["Sending", "wait"], paid: ["Processing", "wait"], completed: ["Completed", "good"], needs_review: ["Under review", "bad"] };
 const simple: Record<string, [string, Tone]> = {
   pending: ["Pending", "wait"], settled: ["Completed", "good"], declined: ["Declined", "bad"], reversed: ["Reversed", "plain"],
   saved: ["Saved", "good"], unfunded: ["Waiting for reserve", "wait"], kept_after_refund: ["Kept", "good"],
@@ -24,6 +25,7 @@ export function activityItems(o: Overview): Item[] {
     ...o.transfers.map((t): Item => ({ id: t.id, at: t.created_at, type: "transfer", title: "Base to Solana", amount: `+${formatUsd(t.received_amount ?? t.amount)}`, status: transferStatus[t.status], href: `/app/add/${t.id}`, proof: t.mint_tx ? solanaTxUrl(t.mint_tx) : undefined })),
     ...o.sponsorships.map((s): Item => ({ id: s.id, at: s.created_at, type: "wallet", title: "Network fees from Everkeep", amount: `+${toDecimal(BigInt(s.lamports), 9)} SOL`, status: statusOf(s.status), proof: s.signature ? solanaTxUrl(s.signature) : undefined })),
     ...o.cardTransactions.map((t): Item => ({ id: t.id, at: t.occurred_at, type: "card", title: t.merchant ?? "Card purchase", detail: t.kind === "purchase" ? undefined : t.kind === "refund" ? "Refund" : "Reversal", amount: t.amount === null ? `${t.original_amount ?? ""} ${t.currency}` : `${t.kind === "purchase" ? "-" : "+"}${formatUsd(t.amount)}`, status: statusOf(t.status) })),
+    ...o.cardPayments.filter((p) => !["awaiting_payment", "expired"].includes(p.status)).map((p): Item => ({ id: p.id, at: p.created_at, type: "card", title: p.purpose === "card" ? "New virtual card" : "Card top-up", detail: p.livemode ? undefined : "Test", amount: formatUsd(p.pay_amount), status: paymentStatus[p.status] ?? [p.status, "plain"], proof: p.signature ? solanaTxUrl(p.signature) : undefined })),
     ...o.roundups.map((r): Item => ({ id: r.id, at: r.created_at, type: "vault", title: "Spare change", detail: r.merchant ? `From ${r.merchant}` : undefined, amount: `+${formatUsd(r.roundup_amount)}`, status: statusOf(r.status) })),
     ...o.investments.map((i): Item => ({ id: i.id, at: i.created_at, type: "invest", title: `Bought ${i.asset}`, amount: formatUsd(i.amount), status: statusOf(i.status), proof: i.transaction_hash ? solanaTxUrl(i.transaction_hash) : undefined })),
     ...o.allocations.map((a): Item => ({ id: a.id, at: a.created_at, type: "wallet", title: `${a.kind === "allocate_in" ? "Set aside for" : "Released from"} ${a.account === "spending" ? "spending" : "investing"}`, amount: formatUsd(a.amount), status: ["Completed", "good"] })),

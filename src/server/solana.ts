@@ -4,9 +4,10 @@ import {
   AddressLookupTableAccount, ComputeBudgetProgram, Connection, Keypair, PublicKey, SystemProgram,
   TransactionInstruction, TransactionMessage, VersionedTransaction,
 } from "@solana/web3.js";
+import { ed25519 } from "@noble/curves/ed25519.js";
 import bs58 from "bs58";
 import { BASE, DOMAIN, SOLANA } from "@/lib/chains";
-import { associatedTokenAddress, createAtaIdempotent, pda, TOKEN_PROGRAM } from "@/lib/spl";
+import { associatedTokenAddress, createAtaIdempotent, pda, TOKEN_PROGRAM, transferChecked } from "@/lib/spl";
 import { required } from "./env";
 
 export const connection = () => new Connection(required("SOLANA_RPC_URL"), "confirmed");
@@ -117,18 +118,94 @@ export async function relayMint(owner: string, message: Buffer, attestation: Buf
   ], tables);
 }
 
+type TokenBalance = { accountIndex: number; mint: string; owner?: string; uiTokenAmount: { amount: string; decimals: number } };
+
+/** Token balances before and after a confirmed transaction. Raw RPC, because web3.js 1.x can't decode version 1 transactions. */
+async function tokenBalances(signature: string) {
+  const res = await fetch(connection().rpcEndpoint, {
+    method: "POST", headers: { "content-type": "application/json" }, cache: "no-store", signal: AbortSignal.timeout(10_000),
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "getTransaction", params: [signature, { encoding: "jsonParsed", commitment: "confirmed", maxSupportedTransactionVersion: 1 }] }),
+  });
+  if (!res.ok) throw new Error(`Solana RPC returned ${res.status}`);
+  const { result, error } = await res.json();
+  if (error) throw new Error(`Solana RPC: ${error.message}`);
+  if (!result?.meta || result.meta.err) return null;
+  // jsonParsed lists every account, including those loaded from lookup tables, in balance-index order.
+  const keys: string[] = result.transaction.message.accountKeys.map((k: { pubkey: string }) => k.pubkey);
+  return { keys, pre: (result.meta.preTokenBalances ?? []) as TokenBalance[], post: (result.meta.postTokenBalances ?? []) as TokenBalance[] };
+}
+
 /** The confirmed mint for this nonce, whoever submitted it, with the USDC that actually arrived. */
 export async function findMint(nonce: Uint8Array, tokenAccount: string) {
-  const c = connection();
-  const sigs = await c.getSignaturesForAddress(usedNonceAddress(nonce), { limit: 10 });
+  const sigs = await connection().getSignaturesForAddress(usedNonceAddress(nonce), { limit: 10 });
   for (const s of sigs.filter((x) => !x.err)) {
-    const tx = await c.getTransaction(s.signature, { maxSupportedTransactionVersion: 0, commitment: "confirmed" });
-    if (!tx?.meta) continue;
-    const keys = tx.transaction.message.getAccountKeys({ accountKeysFromLookups: tx.meta.loadedAddresses });
-    const amountIn = (list: typeof tx.meta.postTokenBalances) =>
-      BigInt(list?.find((b) => keys.get(b.accountIndex)?.toBase58() === tokenAccount && b.mint === SOLANA.usdcMint)?.uiTokenAmount.amount ?? "0");
-    const received = amountIn(tx.meta.postTokenBalances) - amountIn(tx.meta.preTokenBalances);
+    const tx = await tokenBalances(s.signature);
+    if (!tx) continue;
+    const amountIn = (list: TokenBalance[]) =>
+      BigInt(list.find((b) => tx.keys[b.accountIndex] === tokenAccount && b.mint === SOLANA.usdcMint)?.uiTokenAmount.amount ?? "0");
+    const received = amountIn(tx.post) - amountIn(tx.pre);
     if (received > 0n) return { signature: s.signature, received };
   }
   return null;
+}
+
+// ── Transactions the person signs ────────────────────────────────────
+
+const b64 = (b: Uint8Array) => Buffer.from(b).toString("base64");
+
+/** USDC from the user to `payAddress`. Everkeep is fee payer; the user is the only one who can authorise the transfer. */
+export async function buildUsdcPayment(owner: string, payAddress: string, amount: bigint) {
+  const c = connection();
+  const payer = relayer().publicKey;
+  const [from, to] = [new PublicKey(owner), new PublicKey(payAddress)];
+  const { blockhash } = await c.getLatestBlockhash();
+  const message = new TransactionMessage({
+    payerKey: payer, recentBlockhash: blockhash,
+    instructions: [
+      createAtaIdempotent(payer, to, USDC),
+      transferChecked({ source: associatedTokenAddress(from, USDC), mint: USDC, destination: associatedTokenAddress(to, USDC), owner: from, amount, decimals: 6 }),
+    ],
+  }).compileToV0Message();
+  return { transaction: b64(new VersionedTransaction(message).serialize()), message: b64(message.serialize()) };
+}
+
+/** Accepts only the exact message we issued, carrying a valid signature from `owner`. */
+export function checkSigned(signedBase64: string, expectedMessage: string, owner: string): VersionedTransaction | null {
+  try {
+    const tx = VersionedTransaction.deserialize(Buffer.from(signedBase64, "base64"));
+    const message = tx.message.serialize();
+    if (b64(message) !== expectedMessage) return null;
+    const i = tx.message.staticAccountKeys.findIndex((k) => k.toBase58() === owner);
+    if (i < 0 || i >= tx.message.header.numRequiredSignatures) return null;
+    return ed25519.verify(tx.signatures[i], message, new PublicKey(owner).toBytes()) ? tx : null;
+  } catch {
+    return null;
+  }
+}
+export function cosign(tx: VersionedTransaction) {
+  tx.sign([relayer()]);
+  return { signedTx: b64(tx.serialize()), signature: bs58.encode(tx.signatures[0]) };
+}
+export const signatureOf = (tx: VersionedTransaction) => bs58.encode(tx.signatures[0]);
+export const broadcast = (signedTx: string) => connection().sendRawTransaction(Buffer.from(signedTx, "base64"), { maxRetries: 5 });
+
+/** 'dead' means it never landed and no longer can, so the money can safely be released. */
+export async function transactionOutcome(signature: string, signedTx: string): Promise<"confirmed" | "failed" | "dead" | "pending"> {
+  const c = connection();
+  const { recentBlockhash } = VersionedTransaction.deserialize(Buffer.from(signedTx, "base64")).message;
+  // Order matters: expiry is read first, so a transaction landing in between is still seen below.
+  const alive = (await c.isBlockhashValid(recentBlockhash, { commitment: "finalized" })).value;
+  const s = (await c.getSignatureStatuses([signature], { searchTransactionHistory: true })).value[0];
+  if (s?.err) return "failed";
+  if (s && s.confirmationStatus !== "processed") return "confirmed";
+  return s || alive ? "pending" : "dead";
+}
+
+/** What a confirmed transaction really did to the owner's balance of one token. */
+export async function tokenDelta(signature: string, owner: string, mint: string) {
+  const tx = await tokenBalances(signature);
+  if (!tx) return null;
+  const sum = (l: TokenBalance[]) => l.filter((b) => b.owner === owner && b.mint === mint).reduce((a, b) => a + BigInt(b.uiTokenAmount.amount), 0n);
+  const decimals = [...tx.post, ...tx.pre].find((b) => b.mint === mint)?.uiTokenAmount.decimals ?? null;
+  return { delta: sum(tx.post) - sum(tx.pre), decimals };
 }

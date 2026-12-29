@@ -25,3 +25,17 @@ export function createAtaIdempotent(payer: PublicKey, owner: PublicKey, mint: Pu
     ],
   });
 }
+
+export function transferChecked(p: { source: PublicKey; mint: PublicKey; destination: PublicKey; owner: PublicKey; amount: bigint; decimals: number }) {
+  const data = Buffer.alloc(10);
+  data[0] = 12;
+  data.writeBigUInt64LE(p.amount, 1);
+  data[9] = p.decimals;
+  return new TransactionInstruction({
+    programId: TOKEN_PROGRAM, data,
+    keys: [
+      { pubkey: p.source, isSigner: false, isWritable: true }, { pubkey: p.mint, isSigner: false, isWritable: false },
+      { pubkey: p.destination, isSigner: false, isWritable: true }, { pubkey: p.owner, isSigner: true, isWritable: false },
+    ],
+  });
+}

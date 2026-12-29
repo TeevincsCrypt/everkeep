@@ -69,8 +69,8 @@ function Hero() {
     <figure className="relative mx-auto w-full max-w-[520px] rounded-[20px] bg-mint px-5 pt-8 pb-7 sm:px-9 sm:pt-10">
       <div className="relative flex aspect-[1.586] w-[86%] flex-col justify-between overflow-hidden rounded-[18px] bg-pine p-5 text-paper sm:p-7">
         <svg viewBox="0 0 400 252" className="absolute inset-0 size-full" aria-hidden><path d="M400 40C300 60 270 150 160 170S20 200 0 252h400z" fill="#1b4a3a" /><path d="M400 120c-70 10-110 70-190 84S70 230 50 252h350z" fill="#256349" /></svg>
-        <span className="relative text-lg font-semibold">Everkeep</span>
-        <span className="relative flex items-end justify-between"><span className="tnum tracking-[0.12em]">•••• 0000</span><span className="text-sm text-mint">Virtual card</span></span>
+        <span className="relative flex items-baseline justify-between"><span className="text-lg font-semibold">Everkeep</span><span className="text-sm text-mint">Virtual card</span></span>
+        <span className="tnum relative mb-10 tracking-[0.12em]">•••• 0000</span>
       </div>
       <div className="relative -mt-9 ml-auto w-[80%] rounded-card bg-white p-5">
         <div className="flex justify-between"><span className="font-medium">Corner cafe</span><span className="tnum font-semibold">$8.40</span></div>
