@@ -11,6 +11,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "db:migrate": "node scripts/migrate.mjs",
+    "check:vibed": "node scripts/check-vibed.mjs",
     "relayer:new": "node scripts/new-relayer.mjs"
   },
   "dependencies": {
