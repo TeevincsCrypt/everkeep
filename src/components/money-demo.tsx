@@ -1,10 +1,28 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { formatUsd } from "@/lib/money";
 import { computeRoundup } from "@/lib/roundup";
 import { SplitBar } from "./split-bar";
 
 const purchases = [["Corner cafe", 8_400_000n], ["Groceries", 31_250_000n], ["Train ticket", 14_700_000n]] as const;
+
+/** Counts from the last shown amount to the new one. */
+function useCount(target: number) {
+  const [shown, setShown] = useState(target);
+  const last = useRef(target);
+  useEffect(() => {
+    const from = last.current, start = performance.now();
+    const ms = from === target || matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 450;
+    let frame = requestAnimationFrame(function tick(now) {
+      const t = ms ? Math.min(1, Math.max(0, (now - start) / ms)) : 1;
+      last.current = Math.round(from + (target - from) * (1 - (1 - t) ** 3));
+      setShown(last.current);
+      if (t < 1) frame = requestAnimationFrame(tick);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [target]);
+  return shown;
+}
 
 /** Uses the product's own round-up maths, with example purchases. */
 export function MoneyDemo() {
@@ -20,6 +38,7 @@ export function MoneyDemo() {
   const reserve = total - spendTotal;
   const change = wanted < reserve ? wanted : reserve;
   const left = spendTotal > spent ? spendTotal - spent : 0n;
+  const counted = useCount(Number(change));
   return (
     <div className="grid gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16">
       <div className="space-y-8">
@@ -31,7 +50,7 @@ export function MoneyDemo() {
             {purchases.map(([name, v], i) => (
               <li key={name} className="border-b border-line last:border-0">
                 <label className="flex min-h-13 cursor-pointer items-center gap-3"><input type="checkbox" className="size-5 accent-leaf" checked={i < bought} onChange={(e) => setBought(e.target.checked ? i + 1 : i)} />
-                  <span className="flex-1">{name}</span><span className="tnum font-medium">{formatUsd(v)}</span><span className="tnum w-14 text-right font-semibold text-leaf-dark">+{formatUsd(computeRoundup(v, settings)?.change ?? 0n)}</span></label>
+                  <span className="flex-1">{name}</span><span className="tnum font-medium">{formatUsd(v)}</span><span className={`tnum w-14 text-right font-semibold transition-colors duration-300 ${i < bought ? "text-leaf-dark" : "text-muted"}`}>+{formatUsd(computeRoundup(v, settings)?.change ?? 0n)}</span></label>
               </li>
             ))}
           </ul>
@@ -39,8 +58,8 @@ export function MoneyDemo() {
       </div>
       <div className="self-center rounded-card bg-pine p-6 text-paper sm:p-9">
         <p className="text-mint/80">Your spare change so far</p>
-        <p className="tnum mt-1 mb-9 text-[56px] leading-none font-semibold tracking-tight sm:text-[72px]" aria-live="polite">{formatUsd(change)}</p>
-        <SplitBar onDark parts={[{ label: "Left to spend", amount: left, color: "#d9efdf" }, { label: "Spent", amount: spent, color: "#4d6c61" }, { label: "Investing", amount: reserve - change, color: "#5fc48d" }, { label: "Change Vault", amount: change, color: "#e9c46a" }]} />
+        <p className="tnum mt-1 mb-9 text-[56px] leading-none font-semibold tracking-tight sm:text-[72px]"><span aria-hidden>{formatUsd(BigInt(counted))}</span><span className="sr-only" aria-live="polite">{formatUsd(change)}</span></p>
+        <div className="fill-bar"><SplitBar onDark parts={[{ label: "Left to spend", amount: left, color: "#d9efdf" }, { label: "Spent", amount: spent, color: "#4d6c61" }, { label: "Investing", amount: reserve - change, color: "#5fc48d" }, { label: "Change Vault", amount: change, color: "#e9c46a" }]} /></div>
         <p className="mt-7 text-sm text-mint/70">Example only. Leaves out transfer and card fees, which you always see before you confirm.</p>
       </div>
     </div>

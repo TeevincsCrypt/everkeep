@@ -16,6 +16,7 @@
   --color-rust: #a8321f;
   --color-rust-soft: #f9e2dd;
   --radius-card: 14px;
+  --ease-settle: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 html { color-scheme: light; scroll-behavior: smooth; }
@@ -25,6 +26,40 @@ h1, h2, h3 { letter-spacing: -0.02em; text-wrap: balance; }
 :focus-visible { outline: 2px solid var(--color-leaf); outline-offset: 2px; }
 button:not(:disabled), summary, select { cursor: pointer; }
 dialog::backdrop { background: rgb(18 52 42 / 0.45); }
+
+/* ── Landing motion ──────────────────────────────────────────────────
+   Resting styles are always the finished state, so nothing is hidden when motion is off or unsupported. */
+@media (prefers-reduced-motion: no-preference) {
+  .line-moves { animation: line-moves 0.8s var(--ease-settle) backwards; }
+  .line-grows { transform-origin: 0 100%; animation: line-grows 0.8s 0.14s var(--ease-settle) backwards; }
+  .hero-rise { animation: rise 0.7s 0.24s var(--ease-settle) backwards; }
+  /* A purchase in order: card, receipt, then the change splitting off. */
+  .hero-card { animation: card-in 0.9s 0.15s var(--ease-settle) backwards; }
+  .wave { animation: wave 3.2s 0.15s var(--ease-settle) backwards; }
+  .wave-front { animation-duration: 4s; }
+  .hero-receipt { animation: receipt-in 0.7s 0.75s var(--ease-settle) backwards; }
+  .hero-change { animation: split-off 0.8s 1.4s var(--ease-settle) backwards; }
+  .hero-keep { animation: rise 0.5s 1.85s var(--ease-settle) backwards; }
+
+  @supports (animation-timeline: view()) {
+    .reveal { animation: rise linear backwards; animation-timeline: view(); animation-range: entry calc(5% + var(--i, 0) * 12%) entry calc(75% + var(--i, 0) * 12%); }
+    .fill-bar > div > div:first-child { animation: wipe linear backwards; animation-timeline: view(); animation-range: entry 20% cover 38%; }
+    .closing-bar { animation: wipe linear backwards; animation-timeline: view(); animation-range: entry 0% cover 30%; }
+  }
+  @supports selector(::details-content) {
+    .faq { interpolate-size: allow-keywords; }
+    .faq::details-content { height: 0; overflow: clip; opacity: 0; transition: height 0.3s var(--ease-settle), opacity 0.25s, content-visibility 0.3s allow-discrete; }
+    .faq[open]::details-content { height: auto; opacity: 1; }
+  }
+}
+@keyframes line-moves { from { opacity: 0; transform: translateX(-36px); } }
+@keyframes line-grows { from { opacity: 0; transform: scale(0.86); } }
+@keyframes rise { from { opacity: 0; transform: translateY(18px); } }
+@keyframes card-in { from { opacity: 0; transform: translateY(40px) rotate(-5deg); } }
+@keyframes wave { from { transform: translate(90px, 70px); } }
+@keyframes receipt-in { from { opacity: 0; transform: translateY(36px); } }
+@keyframes split-off { from { flex-grow: 0; } }
+@keyframes wipe { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
