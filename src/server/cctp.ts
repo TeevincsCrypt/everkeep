@@ -45,7 +45,7 @@ export async function checkBurn(hash: `0x${string}`, expect: { from: string; tok
 }
 
 const messages = z.object({
-  messages: z.array(z.object({ message: z.string(), attestation: z.string(), status: z.string(), delayReason: z.string().nullish() })),
+  messages: z.array(z.object({ message: z.string().nullish(), attestation: z.string().nullish(), status: z.string(), delayReason: z.string().nullish() })),
 });
 
 export async function fetchAttestation(burnTx: string) {
@@ -53,6 +53,7 @@ export async function fetchAttestation(burnTx: string) {
   if (res.status === 404) return null;
   if (!res.ok) throw new Error(`Circle attestation API returned ${res.status}`);
   const m = messages.parse(await res.json()).messages[0];
-  if (!m || m.status !== "complete" || !/^0x[0-9a-f]+$/i.test(m.attestation) || !/^0x[0-9a-f]+$/i.test(m.message)) return null;
+  // Both fields are null or a placeholder until Circle has finished verifying.
+  if (!m?.message || !m.attestation || m.status !== "complete" || !/^0x[0-9a-f]+$/i.test(m.attestation) || !/^0x[0-9a-f]+$/i.test(m.message)) return null;
   return { message: Buffer.from(m.message.slice(2), "hex"), attestation: Buffer.from(m.attestation.slice(2), "hex") };
 }
