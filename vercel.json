@@ -1,5 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "nextjs",
   "buildCommand": "if [ \"$VERCEL_ENV\" = production ]; then npm run db:migrate && npm run check:chain && npm run check:vibed; fi && next build",
   "schedules": {
     "reconcile": {
