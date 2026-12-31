@@ -11,7 +11,7 @@ export async function overview(userId: string) {
   const [wallets, ledger, transfers, sponsorships, cards, cardTransactions, roundups, investments, cardPayments, prefs, allocations, notifications, vault] = await Promise.all([
     sql`select chain, wallet_type, address from wallets where user_id = ${userId}`,
     sql.begin((tx) => getBalances(tx, userId)),
-    sql`select id, status, amount, received_amount, burn_tx, mint_tx, error, created_at, completed_at from transfers where user_id = ${userId} order by created_at desc limit 50`,
+    sql`select id, source_chain, status, amount, received_amount, burn_tx, mint_tx, error, created_at, completed_at from transfers where user_id = ${userId} order by created_at desc limit 50`,
     sql`select id, status, lamports, signature, created_at from gas_sponsorships where user_id = ${userId} order by created_at desc limit 5`,
     sql`select id, last_four, status, provider_balance, frozen, activation_pending, livemode, synced_at from cards where user_id = ${userId} order by created_at desc`,
     sql`select id, kind, status, merchant, amount, currency, original_amount, occurred_at from card_transactions where user_id = ${userId} order by occurred_at desc limit 50`,
@@ -35,7 +35,7 @@ export async function overview(userId: string) {
       })
     : null;
   return {
-    baseAddress: wallets.find((w) => w.chain === "base")?.address ?? null,
+    evmAddress: wallets.find((w) => w.chain === "base")?.address ?? null,
     solanaAddress: solana?.address ?? null, solanaWalletType: solana?.wallet_type ?? null,
     wallet, ledger, transfers, sponsorships, cards, cardTransactions, roundups, investments, cardPayments,
     preferences: prefs[0] ?? null, allocations, notifications, vault: vault[0],

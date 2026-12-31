@@ -53,7 +53,7 @@ The demo and the real app run the same code as two Vercel projects. They never s
 
 Safeguards:
 
-- A build stops if the Solana or Base connection, or the database, belongs to the other network.
+- A build stops if the Solana or any source network connection, or the database, belongs to the other network.
 - Real money is closed until `MONEY_ACCESS` is set. Finishing something already started is never blocked.
 - No transfer can start while the fee wallet holds less than 0.02 SOL.
 - One transfer or card payment is at most 500 USDC (`MAX_PAYMENT_MICROS`).
@@ -61,7 +61,7 @@ Safeguards:
 Opening it:
 
 1. Add the live Vibed key and webhook secret, the Terminal key and a dedicated Solana RPC. Send about 0.1 SOL to the live fee wallet.
-2. Set `MONEY_ACCESS` to your own Base address and redeploy. Every "Network check" and "Vibed check" line in the build log should be free of "PROBLEM".
+2. Set `MONEY_ACCESS` to your own sign-in wallet address and redeploy. Every "Network check" and "Vibed check" line in the build log should be free of "PROBLEM".
 3. Do one small real journey: transfer, card, purchase, round-up, stock.
 4. Move the database to a paid plan with backups, and get legal advice on where you can offer cards and tokenized stocks.
 5. Set `MONEY_ACCESS=open` and redeploy.

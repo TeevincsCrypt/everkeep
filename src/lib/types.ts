@@ -1,5 +1,5 @@
 /** Shapes returned by /api/me. Money arrives as strings of micros (USDC) or lamports (SOL). */
-export type Transfer = { id: string; status: "awaiting_signature" | "burn_submitted" | "awaiting_attestation" | "minting" | "completed" | "failed"; amount: string; received_amount: string | null; burn_tx: string | null; mint_tx: string | null; error: string | null; created_at: string; completed_at: string | null };
+export type Transfer = { id: string; source_chain: string; status: "awaiting_signature" | "burn_submitted" | "awaiting_attestation" | "minting" | "completed" | "failed"; amount: string; received_amount: string | null; burn_tx: string | null; mint_tx: string | null; error: string | null; created_at: string; completed_at: string | null };
 export type Sponsorship = { id: string; status: string; lamports: string; signature: string | null; created_at: string };
 export type Card = { id: string; last_four: string | null; status: string; provider_balance: string | null; frozen: boolean; activation_pending: boolean; livemode: boolean; synced_at: string | null };
 export type CardPayment = { id: string; purpose: "card" | "topup"; amount: string; pay_amount: string; partner_fee: string | null; status: "awaiting_payment" | "sending" | "paid" | "completed" | "expired" | "needs_review"; livemode: boolean; signature: string | null; error: string | null; expires_at: string | null; created_at: string };
@@ -7,7 +7,7 @@ export type CardTransaction = { id: string; kind: "purchase" | "refund" | "rever
 export type Roundup = { id: string; original_amount: string; rounded_amount: string; roundup_amount: string; status: "saved" | "unfunded" | "reversed" | "kept_after_refund"; suggested_company: string | null; created_at: string; merchant: string | null; provider_reference: string };
 export type Investment = { id: string; provider: string; asset: string; asset_mint: string; amount: string; token_quantity: string | null; token_decimals: number | null; status: string; transaction_hash: string | null; error: string | null; created_at: string };
 export type Overview = {
-  baseAddress: string | null; solanaAddress: string | null; solanaWalletType: "everkeep" | "external" | null;
+  evmAddress: string | null; solanaAddress: string | null; solanaWalletType: "everkeep" | "external" | null;
   wallet: { usdc: string; lamports: string } | null;
   ledger: { spending: string; investment: string; change: string; card_transit: string; invest_transit: string };
   transfers: Transfer[]; sponsorships: Sponsorship[]; cards: Card[]; cardTransactions: CardTransaction[]; roundups: Roundup[]; investments: Investment[]; cardPayments: CardPayment[];

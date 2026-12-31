@@ -1,11 +1,12 @@
 // Read-only checks before a production build. A connection to the wrong network stops the deploy; anything else is only reported.
+import { readFile } from "node:fs/promises";
 import { Keypair } from "@solana/web3.js";
 import bs58 from "bs58";
 
 const mainnet = process.env.NEXT_PUBLIC_SOLANA_NETWORK === "mainnet-beta";
-const want = mainnet
-  ? { genesis: "5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d", chain: 8453, base: "https://mainnet.base.org", usdc: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913", messenger: "0x28b5a0e9C621a5BadaA536219b3a228C8168cf5d" }
-  : { genesis: "EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG", chain: 84532, base: "https://sepolia.base.org", usdc: "0x036CbD53842c5426634e7929541eC2318f3dCF7e", messenger: "0x8FE6B999Dc680CcFDD5Bf7EB0974218be2542DAA" };
+const genesis = mainnet ? "5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d" : "EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG";
+const { tokenMessenger, networks } = JSON.parse(await readFile(new URL("../src/lib/networks.json", import.meta.url), "utf8"));
+const side = mainnet ? "mainnet" : "testnet";
 const say = (m) => console.log(`Network check: ${m}`);
 let wrong = false;
 
@@ -22,7 +23,7 @@ const solana = process.env.SOLANA_RPC_URL;
 await Promise.all([
   attempt("Solana", async () => {
     if (!solana) return say("PROBLEM: SOLANA_RPC_URL is not set");
-    const ok = (await rpc(solana, "getGenesisHash")) === want.genesis;
+    const ok = (await rpc(solana, "getGenesisHash")) === genesis;
     wrong ||= !ok;
     say(ok ? `Solana connection is ${mainnet ? "mainnet" : "devnet"}` : "PROBLEM: SOLANA_RPC_URL is on a different network");
   }),
@@ -35,13 +36,18 @@ await Promise.all([
     const { value } = await rpc(solana, "getBalance", [address]);
     say(`fee wallet ${address} holds ${value / 1e9} SOL${value < 20_000_000 ? ". PROBLEM: too little, transfers are off until it is topped up" : ""}`);
   }),
-  attempt("Base", async () => {
-    const url = process.env.BASE_RPC_URL || want.base;
-    const chain = Number(await rpc(url, "eth_chainId"));
-    if (chain !== want.chain) { wrong = true; return say(`PROBLEM: BASE_RPC_URL is on chain ${chain}, expected ${want.chain}`); }
-    const code = await Promise.all([want.usdc, want.messenger].map((a) => rpc(url, "eth_getCode", [a, "latest"])));
-    if (code.some((c) => c === "0x")) { wrong = true; return say("PROBLEM: USDC or Circle's contract is missing on Base"); }
-    say("Base connection, USDC and Circle's contract are right");
+  ...networks.map(async (n) => {
+    const { name, chainId, usdc, rpc: publicUrls } = n[side], custom = process.env[`${n.key.toUpperCase()}_RPC_URL`];
+    // Every endpoint is tried, because the app falls back from one to the next.
+    const results = await Promise.all([...(custom ? [custom] : []), ...publicUrls].map(async (url) => {
+      try {
+        const [id, ...code] = await Promise.all([rpc(url, "eth_chainId"), ...[usdc, tokenMessenger[side]].map((a) => rpc(url, "eth_getCode", [a, "latest"]))]);
+        return Number(id) === chainId && code.every((c) => c.length > 2) ? "ok" : "wrong";
+      } catch { return "down"; }
+    }));
+    wrong ||= results.includes("wrong");
+    const ok = results.filter((r) => r === "ok").length;
+    say(results.includes("wrong") ? `PROBLEM: a ${name} connection is on another network, or USDC or Circle's contract isn't there` : ok ? `${name} is right (${ok} of ${results.length} connections answered)` : `PROBLEM: no ${name} connection answered`);
   }),
 ]);
 if (wrong) process.exit(1);

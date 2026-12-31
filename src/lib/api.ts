@@ -16,6 +16,6 @@ export async function api<T = unknown>(path: string, init?: { method?: string; b
 export function explain(e: unknown): string {
   const x = e as { code?: number; name?: string; shortMessage?: string; message?: string; cause?: { code?: number; name?: string } };
   if (x?.code === 4001 || x?.cause?.code === 4001 || /reject|denied/i.test(x?.message ?? "")) return "You declined the request in your wallet. Nothing was sent.";
-  if (/insufficient funds/i.test(x?.message ?? "")) return "You need a little ETH on Base to pay that network's fee.";
+  if (/insufficient funds/i.test(x?.message ?? "")) return "Your wallet needs a little of that network's own coin to pay its fee.";
   return x?.shortMessage ?? x?.message ?? "Something went wrong. Please try again.";
 }

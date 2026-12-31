@@ -26,5 +26,5 @@ export const sponsorship = () => ({
 
 /** The most one transfer or card payment can be, so an early mistake stays small. */
 export const maxPayment = () => BigInt(int("MAX_PAYMENT_MICROS", isMainnet ? 500_000_000 : 100_000_000_000));
-/** Kept back in the fee wallet, so a transfer that has left Base can always be delivered. */
+/** Kept back in the fee wallet, so a transfer that has been sent can always be delivered. */
 export const feeReserve = 20_000_000n;

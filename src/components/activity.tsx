@@ -1,13 +1,13 @@
 "use client";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { solanaTxUrl } from "@/lib/chains";
+import { network, solanaTxUrl } from "@/lib/chains";
 import { formatUsd, toDecimal } from "@/lib/money";
 import type { Overview, Transfer } from "@/lib/types";
 import { Pill, type Tone, when } from "./ui";
 
 export const transferStatus: Record<Transfer["status"], [string, Tone]> = {
-  awaiting_signature: ["Not sent", "plain"], burn_submitted: ["Confirming on Base", "wait"], awaiting_attestation: ["Verifying", "wait"],
+  awaiting_signature: ["Not sent", "plain"], burn_submitted: ["Confirming", "wait"], awaiting_attestation: ["Verifying", "wait"],
   minting: ["Arriving on Solana", "wait"], completed: ["Completed", "good"], failed: ["Failed", "bad"],
 };
 const paymentStatus: Record<string, [string, Tone]> = { sending: ["Sending", "wait"], paid: ["Processing", "wait"], completed: ["Completed", "good"], needs_review: ["Under review", "bad"] };
@@ -22,7 +22,7 @@ export type Item = { id: string; at: string; type: "transfer" | "card" | "vault"
 
 export function activityItems(o: Overview): Item[] {
   const items: Item[] = [
-    ...o.transfers.map((t): Item => ({ id: t.id, at: t.created_at, type: "transfer", title: "Base to Solana", amount: `+${formatUsd(t.received_amount ?? t.amount)}`, status: transferStatus[t.status], href: `/app/add/${t.id}`, proof: t.mint_tx ? solanaTxUrl(t.mint_tx) : undefined })),
+    ...o.transfers.map((t): Item => ({ id: t.id, at: t.created_at, type: "transfer", title: `${network(t.source_chain).name} to Solana`, amount: `+${formatUsd(t.received_amount ?? t.amount)}`, status: transferStatus[t.status], href: `/app/add/${t.id}`, proof: t.mint_tx ? solanaTxUrl(t.mint_tx) : undefined })),
     ...o.sponsorships.map((s): Item => ({ id: s.id, at: s.created_at, type: "wallet", title: "Network fees from Everkeep", amount: `+${toDecimal(BigInt(s.lamports), 9)} SOL`, status: statusOf(s.status), proof: s.signature ? solanaTxUrl(s.signature) : undefined })),
     ...o.cardTransactions.map((t): Item => ({ id: t.id, at: t.occurred_at, type: "card", title: t.merchant ?? "Card purchase", detail: t.kind === "purchase" ? undefined : t.kind === "refund" ? "Refund" : "Reversal", amount: t.amount === null ? `${t.original_amount ?? ""} ${t.currency}` : `${t.kind === "purchase" ? "-" : "+"}${formatUsd(t.amount)}`, status: statusOf(t.status) })),
     ...o.cardPayments.filter((p) => !["awaiting_payment", "expired"].includes(p.status)).map((p): Item => ({ id: p.id, at: p.created_at, type: "card", title: p.purpose === "card" ? "New virtual card" : "Card top-up", detail: p.livemode ? undefined : "Test", amount: formatUsd(p.pay_amount), status: paymentStatus[p.status] ?? [p.status, "plain"], proof: p.signature ? solanaTxUrl(p.signature) : undefined })),

@@ -24,7 +24,7 @@ export default function Settings() {
           {here === false ? <Button onClick={() => setOpen("restore")}>Restore wallet here</Button> : <Button look="quiet" onClick={() => setOpen("reveal")}>Show recovery words</Button>}
         </div>}
       </Section>
-      <Section title="Connected Base wallet"><dl className="rounded-card bg-white px-5 py-2 sm:px-7"><Row label="Address"><span className="break-all">{data.baseAddress}</span></Row></dl></Section>
+      <Section title="Connected wallet"><dl className="rounded-card bg-white px-5 py-2 sm:px-7"><Row label="Address"><span className="break-all">{data.evmAddress}</span></Row></dl></Section>
       <Section title="Session"><Button look="quiet" onClick={async () => { await api("/auth/logout", { method: "POST" }); router.replace("/"); }}>Sign out</Button><p className="mt-3 max-w-xl text-sm text-muted">Signing out keeps your encrypted wallet in this browser. Make sure you have your recovery words before clearing browser data.</p></Section>
       <Dialog open={open === "reveal"} onClose={() => setOpen(null)} title="Recovery words"><Reveal /></Dialog>
       <Dialog open={open === "restore"} onClose={() => setOpen(null)} title="Restore your wallet"><Restore address={data.solanaAddress!} onDone={() => setOpen(null)} /></Dialog>

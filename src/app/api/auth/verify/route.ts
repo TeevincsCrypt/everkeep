@@ -1,6 +1,7 @@
 import { getAddress, isAddress, verifyMessage } from "viem";
 import { z } from "zod";
-import { baseClient } from "@/server/cctp";
+import { network } from "@/lib/chains";
+import { evmClient } from "@/server/cctp";
 import { db } from "@/server/db";
 import { body, clientIp, publicRoute, rateLimit, UserError } from "@/server/http";
 import { authMessage, consumeNonce, startSession } from "@/server/session";
@@ -16,7 +17,7 @@ export const POST = publicRoute(async (req) => {
   const signed = { address, message: authMessage("signin", address, input.nonce), signature: input.signature };
   const ok = (await verifyMessage(signed).catch(() => false))
     // Smart-contract wallets need an on-chain check.
-    || (await baseClient().verifyMessage(signed).catch(() => false));
+    || (await evmClient(network("base")).verifyMessage(signed).catch(() => false));
   if (!ok) throw new UserError("We couldn't verify that signature.", 401);
 
   const userId = await db().begin(async (tx) => {

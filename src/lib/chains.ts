@@ -2,19 +2,31 @@
  * Public network configuration, safe for the browser.
  * Addresses are taken from Circle's own SDK (@circle-fin/provider-cctp-v2 chain definitions).
  */
-import { base, baseSepolia } from "viem/chains";
+import { type Chain, getAddress } from "viem";
+import { arbitrum, arbitrumSepolia, avalanche, avalancheFuji, base, baseSepolia, mainnet, optimism, optimismSepolia, polygon, polygonAmoy, sepolia } from "viem/chains";
+import config from "./networks.json";
 
 export const isMainnet = process.env.NEXT_PUBLIC_SOLANA_NETWORK === "mainnet-beta";
 
-export const BASE = isMainnet
-  ? {
-      chain: base, name: "Base", usdc: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
-      tokenMessenger: "0x28b5a0e9C621a5BadaA536219b3a228C8168cf5d", explorer: "https://basescan.org",
-    } as const
-  : {
-      chain: baseSepolia, name: "Base Sepolia", usdc: "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
-      tokenMessenger: "0x8FE6B999Dc680CcFDD5Bf7EB0974218be2542DAA", explorer: "https://sepolia.basescan.org",
-    } as const;
+const viemChains = isMainnet
+  ? { base, ethereum: mainnet, arbitrum, optimism, polygon, avalanche }
+  : { base: baseSepolia, ethereum: sepolia, arbitrum: arbitrumSepolia, optimism: optimismSepolia, polygon: polygonAmoy, avalanche: avalancheFuji };
+export type NetworkKey = keyof typeof viemChains;
+export type Network = { key: NetworkKey; domain: number; name: string; usdc: `0x${string}`; explorer: string; rpc: string[]; chain: Chain; coin: string };
+
+/** Networks USDC can arrive from. Circle's transfer contract has the same address on all of them. */
+export const NETWORKS = config.networks.map((n) => {
+  const key = n.key as NetworkKey, { chainId, usdc, ...rest } = isMainnet ? n.mainnet : n.testnet, chain: Chain = viemChains[key];
+  if (chain.id !== chainId) throw new Error(`networks.json: wrong chain id for ${key}`);
+  return { ...rest, key, domain: n.domain, usdc: getAddress(usdc), chain, coin: chain.nativeCurrency.symbol } satisfies Network;
+}) as Network[];
+export const networkKeys = NETWORKS.map((n) => n.key) as [NetworkKey, ...NetworkKey[]];
+export const network = (key: string): Network => {
+  const n = NETWORKS.find((x) => x.key === key);
+  if (!n) throw new Error(`Unknown network ${key}`);
+  return n;
+};
+export const tokenMessenger = getAddress(isMainnet ? config.tokenMessenger.mainnet : config.tokenMessenger.testnet);
 
 export const SOLANA = {
   name: isMainnet ? "Solana" : "Solana Devnet",
@@ -31,11 +43,11 @@ export const MIN_TRANSFER = isMainnet ? 5_000_000n : 1_000_000n;
 /** The same app on the other network, when it has an address. */
 export const otherSite = (isMainnet ? process.env.NEXT_PUBLIC_DEMO_URL : process.env.NEXT_PUBLIC_LIVE_URL) || null;
 
-export const DOMAIN = { base: 6, solana: 5 } as const;
+export const SOLANA_DOMAIN = 5;
 export const IRIS = isMainnet ? "https://iris-api.circle.com" : "https://iris-api-sandbox.circle.com";
 
 export const solanaTxUrl = (sig: string) => `https://solscan.io/tx/${sig}${isMainnet ? "" : "?cluster=devnet"}`;
-export const baseTxUrl = (hash: string) => `${BASE.explorer}/tx/${hash}`;
+export const sourceTxUrl = (key: string, hash: string) => `${network(key).explorer}/tx/${hash}`;
 
 export const erc20Abi = [
   { type: "function", name: "balanceOf", stateMutability: "view", inputs: [{ name: "a", type: "address" }], outputs: [{ type: "uint256" }] },

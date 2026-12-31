@@ -5,7 +5,7 @@ import { Check, Loader2 } from "lucide-react";
 import { useOverview } from "@/components/overview";
 import { Button, ButtonLink, Field, Notice, Page } from "@/components/ui";
 import { api, ApiError, explain } from "@/lib/api";
-import { baseTxUrl, solanaTxUrl } from "@/lib/chains";
+import { network, solanaTxUrl, sourceTxUrl } from "@/lib/chains";
 import { formatUsd, toDecimal } from "@/lib/money";
 import type { Transfer } from "@/lib/types";
 
@@ -55,8 +55,9 @@ export default function TransferProgress() {
   if (!t) return <Page title="Your transfer">{error ? <Notice tone="bad">{error}</Notice> : <div className="h-64 animate-pulse rounded-card bg-surface" />}</Page>;
   const at = order.indexOf(t.status);
   const sp = state.sponsorship;
+  const from = network(t.source_chain).name;
   const steps = [
-    { title: "Sent from Base", busy: "Waiting for Base to confirm", link: t.burn_tx ? baseTxUrl(t.burn_tx) : null },
+    { title: `Sent from ${from}`, busy: `Waiting for ${from} to confirm`, link: t.burn_tx ? sourceTxUrl(t.source_chain, t.burn_tx) : null },
     { title: "Verified by Circle", busy: "Circle is verifying the transfer", link: null },
     { title: "Arrived on Solana", busy: "Everkeep is delivering it and paying the Solana fee", link: t.mint_tx ? solanaTxUrl(t.mint_tx) : null },
   ];

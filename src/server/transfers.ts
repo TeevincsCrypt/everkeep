@@ -1,5 +1,5 @@
 import "server-only";
-import { MIN_TRANSFER } from "@/lib/chains";
+import { MIN_TRANSFER, network, type NetworkKey } from "@/lib/chains";
 import { formatUsd } from "@/lib/money";
 import { requireMoneyAccess } from "./access";
 import { checkBurn, fetchAttestation, transferTerms } from "./cctp";
@@ -15,17 +15,18 @@ const hexAccount = (owner: string) => `0x${Buffer.from(usdcAccount(owner).toByte
 async function userWallets(userId: string) {
   const rows = await db()`select chain, address from wallets where user_id = ${userId}`;
   const find = (c: string) => rows.find((r) => r.chain === c)?.address as string | undefined;
-  return { base: find("base"), solana: find("solana") };
+  // The 'base' row is the person's Ethereum-style address, which is the same on every network we support.
+  return { evm: find("base"), solana: find("solana") };
 }
 
-export async function quoteTransfer(userId: string, amount: bigint) {
+export async function quoteTransfer(userId: string, amount: bigint, from: NetworkKey = "base") {
   if (amount < MIN_TRANSFER) throw new UserError(`The smallest transfer is ${formatUsd(MIN_TRANSFER)}.`);
   if (amount > maxPayment()) throw new UserError(`The most you can move at once is ${formatUsd(maxPayment())}.`);
   await requireMoneyAccess(userId);
   const w = await userWallets(userId);
   if (!w.solana) throw new UserError("Set up your Solana wallet first.");
-  // USDC that leaves Base must be deliverable, so nothing starts unless the fee wallet can finish it.
-  const [terms, fees] = await Promise.all([transferTerms(amount), relayerLamports()]);
+  // USDC that has been sent must be deliverable, so nothing starts unless the fee wallet can finish it.
+  const [terms, fees] = await Promise.all([transferTerms(amount, network(from)), relayerLamports()]);
   if (fees < feeReserve) {
     console.error(`FEE WALLET LOW: ${fees} lamports, transfers are paused`);
     throw new UserError("Transfers are paused for a moment while we top up our side. Your USDC hasn't moved.", 503);
@@ -37,12 +38,12 @@ export async function quoteTransfer(userId: string, amount: bigint) {
 }
 
 /** Records the intent and returns the exact, server-computed contract arguments to sign. */
-export async function createTransfer(userId: string, amount: bigint) {
+export async function createTransfer(userId: string, amount: bigint, from: NetworkKey) {
   const w = await userWallets(userId);
-  if (!w.base) throw new UserError("Connect your Base wallet first.");
-  const q = await quoteTransfer(userId, amount);
-  const [t] = await db()`insert into transfers (user_id, source_address, destination_address, destination_token_account, amount, max_fee, min_finality)
-    values (${userId}, ${w.base}, ${q.destination}, ${usdcAccount(q.destination).toBase58()}, ${amount.toString()}, ${q.maxFee.toString()}, ${q.minFinality})
+  if (!w.evm) throw new UserError("Connect the wallet that holds your USDC first.");
+  const q = await quoteTransfer(userId, amount, from);
+  const [t] = await db()`insert into transfers (user_id, source_chain, source_address, destination_address, destination_token_account, amount, max_fee, min_finality)
+    values (${userId}, ${from}, ${w.evm}, ${q.destination}, ${usdcAccount(q.destination).toBase58()}, ${amount.toString()}, ${q.maxFee.toString()}, ${q.minFinality})
     returning id`;
   return { id: t.id as string, burn: { amount, mintRecipient: hexAccount(q.destination), maxFee: q.maxFee, minFinality: q.minFinality } };
 }
@@ -68,7 +69,7 @@ export async function advanceTransfer(id: string) {
   let status = t.status as string;
   try {
     if (status === "burn_submitted") {
-      const r = await checkBurn(t.burn_tx, { from: t.source_address, tokenAccountHex: hexAccount(t.destination_address), amount: t.amount });
+      const r = await checkBurn(t.burn_tx, { source: t.source_chain, from: t.source_address, tokenAccountHex: hexAccount(t.destination_address), amount: t.amount });
       if (r.state === "pending") return;
       if (r.state === "invalid") {
         // Release the hash, so a wrong claim can't block the transfer it really belongs to.
@@ -79,7 +80,7 @@ export async function advanceTransfer(id: string) {
       await db()`update transfers set status = ${(status = "awaiting_attestation")}, updated_at = now() where id = ${id}`;
     }
     if (status === "awaiting_attestation") {
-      const a = await fetchAttestation(t.burn_tx);
+      const a = await fetchAttestation(t.burn_tx, t.source_chain);
       if (!a) return;
       t.attestation_message = a.message.toString("hex");
       t.attestation = a.attestation.toString("hex");

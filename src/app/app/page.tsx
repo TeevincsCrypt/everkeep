@@ -6,6 +6,7 @@ import { useOverview } from "@/components/overview";
 import { Streams } from "@/components/art";
 import { SplitBar } from "@/components/split-bar";
 import { ButtonLink, Empty, Notice, Page, Section } from "@/components/ui";
+import { network } from "@/lib/chains";
 import { formatUsd, toDecimal } from "@/lib/money";
 import { summarize } from "@/lib/types";
 
@@ -23,7 +24,7 @@ export default function Home() {
   return (
     <Page title={<>Your <i className="it">money</i></>}>
       <div className="space-y-4">
-        {moving && <Notice tone="wait">{formatUsd(moving.amount)} is on its way from Base. <Link className="font-semibold underline underline-offset-2" href={`/app/add/${moving.id}`}>See progress</Link></Notice>}
+        {moving && <Notice tone="wait">{formatUsd(moving.amount)} is on its way from {network(moving.source_chain).name}. <Link className="font-semibold underline underline-offset-2" href={`/app/add/${moving.id}`}>See progress</Link></Notice>}
         {s.shortfall > 0n && <Notice tone="wait">Your wallet holds {formatUsd(s.shortfall)} less than you&apos;ve set aside, usually because USDC was sent out from another app. <Link className="font-semibold underline underline-offset-2" href="/app/allocate">Adjust your allocations</Link></Notice>}
         <section className="relative overflow-hidden rounded-card bg-[linear-gradient(120deg,#06130e,#0f4a33_60%,#1b7a4b)] text-white" aria-label="Balance"><div className="absolute inset-x-0 top-0 h-56 opacity-70 [mask-image:linear-gradient(to_bottom,#000_40%,transparent),linear-gradient(to_right,transparent_25%,#000_60%)] [mask-composite:intersect]"><Streams /></div><div className="relative p-6 sm:p-9">
           <p className="text-mint/80">Total Everkeep balance</p>
@@ -44,7 +45,7 @@ export default function Home() {
       {data.wallet && <p className="mt-4 text-sm text-muted">Network fee balance: {toDecimal(BigInt(data.wallet.lamports), 9)} SOL{data.sponsorships.some((x) => x.status === "confirmed") && ", sponsored by Everkeep"}.</p>}
       <Section title="Recent activity" action={items.length > 6 && <Link href="/app/activity" className="text-[15px] font-semibold text-leaf-dark underline-offset-4 hover:underline">See all</Link>}>
         {items.length ? <ActivityList items={items.slice(0, 6)} />
-          : <Empty title="Start by bringing over some USDC" action={<ButtonLink href="/app/add">Add money</ButtonLink>}>Move USDC from Base to your Solana wallet. Your transfers, purchases and spare change will show up here.</Empty>}
+          : <Empty title="Start by bringing over some USDC" action={<ButtonLink href="/app/add">Add money</ButtonLink>}>Move USDC from Ethereum, Base, Arbitrum and more to your Solana wallet. Your transfers, purchases and spare change will show up here.</Empty>}
       </Section>
     </Page>
   );

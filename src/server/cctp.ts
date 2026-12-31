@@ -1,15 +1,16 @@
 import "server-only";
-import { createPublicClient, getAddress, http, parseEventLogs } from "viem";
+import { createPublicClient, fallback, getAddress, http, parseEventLogs } from "viem";
 import { z } from "zod";
-import { BASE, DOMAIN, IRIS, tokenMessengerAbi } from "@/lib/chains";
+import { IRIS, type Network, network, SOLANA_DOMAIN, tokenMessenger, tokenMessengerAbi } from "@/lib/chains";
 
-export const baseClient = () => createPublicClient({ chain: BASE.chain, transport: http(process.env.BASE_RPC_URL || undefined) });
+/** Reads one network. A private endpoint, for example ETHEREUM_RPC_URL, is tried before the public ones. */
+export const evmClient = (n: Network) => createPublicClient({ chain: n.chain, transport: fallback([process.env[`${n.key.toUpperCase()}_RPC_URL`], ...n.rpc].filter((u) => !!u).map((u) => http(u))) });
 
 const feeTiers = z.array(z.object({ finalityThreshold: z.number(), minimumFee: z.coerce.number().nonnegative() }));
 
-/** Circle's current fee for Base → Solana. Fast (~seconds) when offered, otherwise standard finality. */
-export async function transferTerms(amount: bigint) {
-  const res = await fetch(`${IRIS}/v2/burn/USDC/fees/${DOMAIN.base}/${DOMAIN.solana}`, { cache: "no-store", signal: AbortSignal.timeout(8000) });
+/** Circle's current fee from this network to Solana. Fast (~seconds) when offered, otherwise standard finality. */
+export async function transferTerms(amount: bigint, from: Network) {
+  const res = await fetch(`${IRIS}/v2/burn/USDC/fees/${from.domain}/${SOLANA_DOMAIN}`, { cache: "no-store", signal: AbortSignal.timeout(8000) });
   if (!res.ok) throw new Error(`Circle fee API returned ${res.status}`);
   return selectTerms(amount, feeTiers.parse(await res.json()));
 }
@@ -26,20 +27,20 @@ export function selectTerms(amount: bigint, tiers: z.infer<typeof feeTiers>) {
 
 export type BurnCheck = { state: "pending" } | { state: "invalid"; reason: string } | { state: "ok"; amount: bigint };
 
-/** Confirms on Base that this hash really is this user's burn, to this user's Solana account. */
-export async function checkBurn(hash: `0x${string}`, expect: { from: string; tokenAccountHex: `0x${string}`; amount: bigint }): Promise<BurnCheck> {
-  const client = baseClient();
+/** Confirms on the source network that this hash really is this user's burn, to this user's Solana account. */
+export async function checkBurn(hash: `0x${string}`, expect: { source: string; from: string; tokenAccountHex: `0x${string}`; amount: bigint }): Promise<BurnCheck> {
+  const source = network(expect.source), client = evmClient(source);
   const receipt = await client.getTransactionReceipt({ hash }).catch((e) => {
     if (e?.name === "TransactionReceiptNotFoundError") return null;
     throw e;
   });
   if (!receipt) return { state: "pending" };
-  if (receipt.status !== "success") return { state: "invalid", reason: "The transaction on Base failed, so your USDC didn't leave your wallet." };
+  if (receipt.status !== "success") return { state: "invalid", reason: `The transaction on ${source.name} failed, so your USDC didn't leave your wallet.` };
   const logs = parseEventLogs({ abi: tokenMessengerAbi, eventName: "DepositForBurn", logs: receipt.logs })
-    .filter((l) => getAddress(l.address) === getAddress(BASE.tokenMessenger));
+    .filter((l) => getAddress(l.address) === tokenMessenger);
   const ok = logs.length === 1 && logs[0].args;
   if (!ok || getAddress(ok.depositor) !== getAddress(expect.from) || ok.mintRecipient.toLowerCase() !== expect.tokenAccountHex.toLowerCase()
-    || ok.destinationDomain !== DOMAIN.solana || getAddress(ok.burnToken) !== getAddress(BASE.usdc) || ok.amount !== expect.amount)
+    || ok.destinationDomain !== SOLANA_DOMAIN || getAddress(ok.burnToken) !== source.usdc || ok.amount !== expect.amount)
     return { state: "invalid", reason: "That transaction doesn't match this transfer." };
   return { state: "ok", amount: ok.amount };
 }
@@ -48,8 +49,8 @@ const messages = z.object({
   messages: z.array(z.object({ message: z.string().nullish(), attestation: z.string().nullish(), status: z.string(), delayReason: z.string().nullish() })),
 });
 
-export async function fetchAttestation(burnTx: string) {
-  const res = await fetch(`${IRIS}/v2/messages/${DOMAIN.base}?transactionHash=${burnTx}`, { cache: "no-store", signal: AbortSignal.timeout(8000) });
+export async function fetchAttestation(burnTx: string, source = "base") {
+  const res = await fetch(`${IRIS}/v2/messages/${network(source).domain}?transactionHash=${burnTx}`, { cache: "no-store", signal: AbortSignal.timeout(8000) });
   if (res.status === 404) return null;
   if (!res.ok) throw new Error(`Circle attestation API returned ${res.status}`);
   const m = messages.parse(await res.json()).messages[0];

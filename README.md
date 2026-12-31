@@ -2,15 +2,15 @@
 
 **Your money moves. Your future grows.**
 
-Everkeep brings USDC from Base to Solana, puts it on a virtual card, and turns the spare change from each purchase into investing money. You approve every investment yourself.
+Everkeep brings USDC from Base, Ethereum, Arbitrum, Optimism, Polygon or Avalanche to Solana, puts it on a virtual card, and turns the spare change from each purchase into investing money. You approve every investment yourself.
 
 Built for the Vibed Solana Hackathon. Main track: **Bring Users to Solana**. Second track: **Cards**.
 
 ## How it works
 
-1. **Connect** MetaMask, or another browser wallet, on Base. Signing in is a free signature.
+1. **Connect** MetaMask, or another browser wallet. Signing in is a free signature.
 2. **Set up Solana.** Everkeep makes a wallet in your browser, or you link Phantom, Solflare or Backpack.
-3. **Move USDC** with Circle's CCTP V2. USDC is burned on Base and issued on Solana, with no wrapped tokens. Everkeep pays the Solana side.
+3. **Move USDC** with Circle's CCTP V2. USDC is burned on the network it comes from and issued on Solana, with no wrapped tokens. Everkeep pays the Solana side.
 4. **Get SOL for fees.** The first arrival of 5 USDC or more brings a small amount of SOL, once per person.
 5. **Decide the split** between spending and investing.
 6. **Get a virtual card** from Vibed, paid from your spending money. Online, Apple Pay and Google Pay.

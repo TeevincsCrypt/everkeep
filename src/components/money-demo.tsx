@@ -42,7 +42,7 @@ export function MoneyDemo() {
   return (
     <div className="grid gap-3 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
       <div className="space-y-7 rounded-card bg-white p-6 text-ink sm:p-8">
-        <label className="block"><span className="flex justify-between font-medium">Bring from Base <b className="tnum font-semibold">{formatUsd(total)}</b></span><input type="range" min={100} max={1000} step={50} value={amount} onChange={(e) => setAmount(+e.target.value)} className="mt-3 h-8 w-full accent-leaf" /></label>
+        <label className="block"><span className="flex justify-between font-medium">Bring to Solana <b className="tnum font-semibold">{formatUsd(total)}</b></span><input type="range" min={100} max={1000} step={50} value={amount} onChange={(e) => setAmount(+e.target.value)} className="mt-3 h-8 w-full accent-leaf" /></label>
         <label className="block"><span className="flex justify-between font-medium">Keep for spending <b className="tnum font-semibold">{share}%</b></span><input type="range" min={60} max={95} step={5} value={share} onChange={(e) => setShare(+e.target.value)} className="mt-3 h-8 w-full accent-leaf" /></label>
         <fieldset>
           <legend className="font-medium">Then use your card</legend>

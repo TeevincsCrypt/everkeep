@@ -1,6 +1,6 @@
 "use client";
-import { createPublicClient, createWalletClient, custom, type EIP1193Provider, getAddress, http, numberToHex } from "viem";
-import { BASE, DOMAIN, erc20Abi, tokenMessengerAbi } from "./chains";
+import { createPublicClient, createWalletClient, custom, type EIP1193Provider, fallback, getAddress, http, numberToHex } from "viem";
+import { erc20Abi, type Network, SOLANA_DOMAIN, tokenMessenger, tokenMessengerAbi } from "./chains";
 
 export type EvmWallet = { name: string; rdns: string; icon?: string; provider: EIP1193Provider };
 
@@ -26,8 +26,8 @@ export function discoverWallets(onChange: (w: EvmWallet[]) => void) {
   };
 }
 
-export const publicClient = createPublicClient({ chain: BASE.chain, transport: http(process.env.NEXT_PUBLIC_BASE_RPC_URL || undefined) });
-const walletClient = (p: EIP1193Provider) => createWalletClient({ chain: BASE.chain, transport: custom(p) });
+const reader = (n: Network) => createPublicClient({ chain: n.chain, transport: fallback([...(n.key === "base" && process.env.NEXT_PUBLIC_BASE_RPC_URL ? [process.env.NEXT_PUBLIC_BASE_RPC_URL] : []), ...n.rpc].map((u) => http(u))) });
+const walletClient = (p: EIP1193Provider, n: Network) => createWalletClient({ chain: n.chain, transport: custom(p) });
 
 export async function requestAccount(p: EIP1193Provider) {
   const [a] = await p.request({ method: "eth_requestAccounts" });
@@ -35,44 +35,45 @@ export async function requestAccount(p: EIP1193Provider) {
   return getAddress(a);
 }
 
-export const signMessage = (p: EIP1193Provider, account: `0x${string}`, message: string) => walletClient(p).signMessage({ account, message });
+export const signMessage = (p: EIP1193Provider, account: `0x${string}`, message: string) => createWalletClient({ transport: custom(p) }).signMessage({ account, message });
 
-export const onBase = async (p: EIP1193Provider) => Number(await p.request({ method: "eth_chainId" })) === BASE.chain.id;
+const isOn = async (p: EIP1193Provider, n: Network) => Number(await p.request({ method: "eth_chainId" })) === n.chain.id;
 
-export async function switchToBase(p: EIP1193Provider) {
-  if (await onBase(p)) return;
+export async function switchTo(p: EIP1193Provider, n: Network) {
+  if (await isOn(p, n)) return;
   try {
-    await p.request({ method: "wallet_switchEthereumChain", params: [{ chainId: numberToHex(BASE.chain.id) }] });
+    await p.request({ method: "wallet_switchEthereumChain", params: [{ chainId: numberToHex(n.chain.id) }] });
   } catch (e) {
-    if ((e as { code?: number }).code !== 4902) throw e;
-    await walletClient(p).addChain({ chain: BASE.chain });
+    const x = e as { code?: number; data?: { originalError?: { code?: number } } };
+    if (x.code !== 4902 && x.data?.originalError?.code !== 4902) throw e;
+    await walletClient(p, n).addChain({ chain: n.chain });
   }
-  if (!(await onBase(p))) throw new Error(`Switch your wallet to ${BASE.name} to continue.`);
+  if (!(await isOn(p, n))) throw new Error(`Switch your wallet to ${n.name} to continue.`);
 }
 
-export async function baseBalances(address: `0x${string}`) {
-  const [usdc, eth] = await Promise.all([
-    publicClient.readContract({ address: BASE.usdc, abi: erc20Abi, functionName: "balanceOf", args: [address] }),
-    publicClient.getBalance({ address }),
-  ]);
-  return { usdc, eth };
+/** `gas` is the network's own coin, needed to pay for sending. */
+export async function balancesOn(n: Network, address: `0x${string}`) {
+  const c = reader(n);
+  const [usdc, gas] = await Promise.all([c.readContract({ address: n.usdc, abi: erc20Abi, functionName: "balanceOf", args: [address] }), c.getBalance({ address })]);
+  return { usdc, gas };
 }
 
 export type BurnArgs = { amount: string; mintRecipient: `0x${string}`; maxFee: string; minFinality: number };
 
-export async function ensureAllowance(p: EIP1193Provider, account: `0x${string}`, amount: bigint) {
-  const allowance = await publicClient.readContract({ address: BASE.usdc, abi: erc20Abi, functionName: "allowance", args: [account, BASE.tokenMessenger] });
-  if (allowance >= amount) return;
+export async function ensureAllowance(p: EIP1193Provider, n: Network, account: `0x${string}`, amount: bigint) {
+  const c = reader(n);
+  const allowed = () => c.readContract({ address: n.usdc, abi: erc20Abi, functionName: "allowance", args: [account, tokenMessenger] });
+  if ((await allowed()) >= amount) return;
   // Approve this amount only, never unlimited.
-  const hash = await walletClient(p).writeContract({ account, address: BASE.usdc, abi: erc20Abi, functionName: "approve", args: [BASE.tokenMessenger, amount] });
-  const r = await publicClient.waitForTransactionReceipt({ hash });
-  if (r.status !== "success") throw new Error("The approval didn't go through on Base.");
+  const hash = await walletClient(p, n).writeContract({ account, chain: n.chain, address: n.usdc, abi: erc20Abi, functionName: "approve", args: [tokenMessenger, amount] });
+  const r = await c.waitForTransactionReceipt({ hash });
+  if (r.status !== "success") throw new Error(`The approval didn't go through on ${n.name}.`);
 }
 
-export async function sendBurn(p: EIP1193Provider, account: `0x${string}`, b: BurnArgs) {
-  const { request } = await publicClient.simulateContract({
-    account, address: BASE.tokenMessenger, abi: tokenMessengerAbi, functionName: "depositForBurn",
-    args: [BigInt(b.amount), DOMAIN.solana, b.mintRecipient, BASE.usdc, `0x${"0".repeat(64)}`, BigInt(b.maxFee), b.minFinality],
+export async function sendBurn(p: EIP1193Provider, n: Network, account: `0x${string}`, b: BurnArgs) {
+  const { request } = await reader(n).simulateContract({
+    account, address: tokenMessenger, abi: tokenMessengerAbi, functionName: "depositForBurn",
+    args: [BigInt(b.amount), SOLANA_DOMAIN, b.mintRecipient, n.usdc, `0x${"0".repeat(64)}`, BigInt(b.maxFee), b.minFinality],
   });
-  return walletClient(p).writeContract(request);
+  return walletClient(p, n).writeContract(request);
 }

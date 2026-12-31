@@ -6,7 +6,7 @@ import {
 } from "@solana/web3.js";
 import { ed25519 } from "@noble/curves/ed25519.js";
 import bs58 from "bs58";
-import { BASE, DOMAIN, isMainnet, SOLANA } from "@/lib/chains";
+import { isMainnet, SOLANA } from "@/lib/chains";
 import { associatedTokenAddress, createAtaIdempotent, pda, TOKEN_PROGRAM, transferChecked } from "@/lib/spl";
 import { required } from "./env";
 
@@ -37,7 +37,7 @@ const PRIORITY = isMainnet ? 100_000 : 20_000;
 
 // ── CCTP V2 mint ─────────────────────────────────────────────────────
 
-/** CCTP V2 message layout: the nonce assigned by Circle sits at bytes 12–44. */
+/** CCTP V2 message layout: source network at bytes 4–8, Circle's nonce at 12–44, and the burned token at 152–184. */
 export const messageNonce = (message: Buffer) => message.subarray(12, 44);
 export const usedNonceAddress = (nonce: Uint8Array) => pda(TRANSMITTER, "used_nonce", nonce);
 
@@ -53,8 +53,9 @@ export function receiveMessageInstruction(p: {
 }) {
   const ro = (pubkey: PublicKey) => ({ pubkey, isSigner: false, isWritable: false });
   const rw = (pubkey: PublicKey) => ({ pubkey, isSigner: false, isWritable: true });
-  const domain = String(DOMAIN.base);
-  const remoteUsdc = Buffer.from(BASE.usdc.slice(2).padStart(64, "0"), "hex");
+  // Read from Circle's signed message, so the accounts always match where the money came from.
+  const domain = String(p.message.readUInt32BE(4));
+  const remoteUsdc = p.message.subarray(152, 184);
   return new TransactionInstruction({
     programId: TRANSMITTER,
     data: Buffer.concat([discriminator("global:receive_message"), vec(p.message), vec(p.attestation)]),

@@ -6,11 +6,14 @@ import { SiteStrip } from "@/components/demo";
 import { ButtonLink, Logo } from "@/components/ui";
 import { formatUsd, toDecimal } from "@/lib/money";
 import { accessMode } from "@/server/access";
+import networkConfig from "@/lib/networks.json";
 import { sponsorship } from "@/server/env";
 
+const sources = new Intl.ListFormat("en", { type: "conjunction" }).format(networkConfig.networks.map((n) => n.mainnet.name));
 const faqs = [
   ["Who controls my money?", "USDC on Solana sits in a wallet only you hold the keys to. Once you top up your virtual card, that part becomes a prepaid balance held by the card provider, not by you. Everkeep shows the two separately."],
-  ["Do I need SOL?", "Not to get started. We pay to deliver your USDC, and add a small, one-time amount of SOL for network fees to qualifying first transfers. You do need a little ETH on Base to send."],
+  ["Do I need SOL?", "Not to get started. We pay to deliver your USDC, and add a small, one-time amount of SOL for network fees to qualifying first transfers. You do need a little of the sending network's own coin, such as ETH."],
+  ["Where can I bring USDC from?", `${sources}. It has to be USDC issued by Circle, not a bridged copy such as USDC.e.`],
   ["What does it cost?", "Circle may charge a small fee on fast transfers. The virtual card has an issuing price and a top-up fee set by the card provider. You see every fee before you confirm."],
   ["Where does my spare change come from?", "From the amount you set aside for investing in your own wallet. Your card is charged only the real price."],
   ["Are tokenized stocks the same as shares?", "No. They are tokens issued by third parties that track a stock's price. They may not include voting rights or dividends, aren't offered in every country, and can lose value. Everkeep never buys one without your approval."],
@@ -75,9 +78,9 @@ export default function Landing() {
               <p className="mt-5 text-white/75">Sent once, with a first transfer of {formatUsd(sol.minTransfer)} or more, while daily places last.</p>
             </div>
             <div className={`${tile} bg-white/[.07] lg:col-span-5`}>
-              <div className="flex items-center gap-3 text-lg font-medium" aria-hidden><span className="rounded-full bg-white px-4 py-2 text-ink">Base</span><span className="crossing h-0.5 flex-1 rounded-full bg-[linear-gradient(90deg,#fff,#58e0a0)]" /><ArrowRight className="-ml-4 size-5 text-[#58e0a0]" /><span className="rounded-full bg-[#58e0a0] px-4 py-2 text-ink">Solana</span></div>
+              <div className="flex items-center gap-3 text-lg font-medium" aria-hidden><span className="rounded-full bg-white px-4 py-2 text-ink">6 networks</span><span className="crossing h-0.5 flex-1 rounded-full bg-[linear-gradient(90deg,#fff,#58e0a0)]" /><ArrowRight className="-ml-4 size-5 text-[#58e0a0]" /><span className="rounded-full bg-[#58e0a0] px-4 py-2 text-ink">Solana</span></div>
               <h3 className="mt-7 text-2xl font-medium">Real USDC, <i className="it">not a wrapped copy</i></h3>
-              <p className="mt-2 text-white/75">Circle&apos;s own transfer system takes it off Base and issues it on Solana.</p>
+              <p className="mt-2 text-white/75">Bring it from {sources}. Circle&apos;s own transfer system moves it.</p>
             </div>
             <div className={`${tile} justify-between gap-8 bg-white/[.07] sm:flex-row sm:items-center lg:col-span-12`}>
               <div className="max-w-md"><h3 className="text-[28px] leading-tight font-medium">Nothing is bought <i className="it">until you say so</i></h3><p className="mt-3 text-white/75">See the price and the fee, then sign with your own wallet. Suggestions stay suggestions.</p></div>
