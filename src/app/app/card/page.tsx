@@ -5,6 +5,7 @@ import QRCode from "qrcode";
 import { Eye, KeyRound, Plus, Smartphone, Snowflake } from "lucide-react";
 import { ActivityList, activityItems } from "@/components/activity";
 import { CardFace } from "@/components/art";
+import { NotOpen } from "@/components/demo";
 import { useOverview } from "@/components/overview";
 import { Button, Dialog, Empty, Field, Notice, Page, Pill, Row, Section } from "@/components/ui";
 import { api, explain } from "@/lib/api";
@@ -43,6 +44,7 @@ export default function CardPage() {
   return (
     <Page title={<>Virtual <i className="it">card</i></>} intro="Pay online, or with Apple Pay and Google Pay. Your card balance is held by the card provider, separately from your own wallet.">
       <div className="space-y-4">
+        {!data.capabilities.money && <NotOpen />}
         {error && <Notice tone="bad">{error}</Notice>}
         {open?.status === "needs_review" && <Notice tone="bad">Your {formatUsd(open.pay_amount)} payment arrived, but the card step didn&apos;t complete. We&apos;ve been alerted and need to put this right.</Notice>}
         {open && open.status !== "needs_review" && <Notice tone="wait">{open.purpose === "card" ? "Your card is being made" : `${formatUsd(open.amount)} is being added to your card`}. This usually takes about a minute, but can take up to an hour.</Notice>}

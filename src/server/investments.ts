@@ -2,6 +2,7 @@ import "server-only";
 import { VersionedTransaction } from "@solana/web3.js";
 import { SOLANA } from "@/lib/chains";
 import { formatUsd, USD } from "@/lib/money";
+import { requireMoneyAccess } from "./access";
 import { db } from "./db";
 import { UserError } from "./http";
 import { getBalances, lockUser, move } from "./ledger";
@@ -14,6 +15,7 @@ export async function prepareInvestment(userId: string, p: { ticker: string; amo
   const provider = stockProvider();
   if (p.amount < USD) throw new UserError("The smallest investment is $1.");
   if (p.amount % 10_000n) throw new UserError("Use whole cents.");
+  await requireMoneyAccess(userId);
   const asset = (await provider.assets()).find((a) => a.ticker === p.ticker);
   if (!asset) throw new UserError("That company isn't available right now.", 409);
   const [w] = await db()`select address from wallets where user_id = ${userId} and chain = 'solana'`;

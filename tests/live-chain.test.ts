@@ -2,7 +2,7 @@
 import { Connection, PublicKey } from "@solana/web3.js";
 import bs58 from "bs58";
 import { expect, it, vi } from "vitest";
-import { BASE, SOLANA } from "@/lib/chains";
+import { BASE, isMainnet, SOLANA } from "@/lib/chains";
 import { pda } from "@/lib/spl";
 import { transferTerms } from "@/server/cctp";
 import { findMint, messageNonce, receiveMessageInstruction } from "@/server/solana";
@@ -11,7 +11,7 @@ vi.mock("server-only", () => ({}));
 const live = process.env.LIVE ? it : it.skip;
 
 live("matches a real mint byte for byte", async () => {
-  process.env.SOLANA_RPC_URL ??= "https://api.devnet.solana.com";
+  process.env.SOLANA_RPC_URL ??= isMainnet ? "https://api.mainnet-beta.solana.com" : "https://api.devnet.solana.com";
   const c = new Connection(process.env.SOLANA_RPC_URL, "confirmed");
   const messenger = new PublicKey(SOLANA.tokenMessengerProgram);
   const pair = pda(messenger, "token_pair", "6", Buffer.from(BASE.usdc.slice(2).padStart(64, "0"), "hex"));

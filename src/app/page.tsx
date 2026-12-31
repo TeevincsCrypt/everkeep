@@ -2,8 +2,10 @@ import Link from "next/link";
 import { ArrowRight, Check, Plus } from "lucide-react";
 import { CardFace, Streams } from "@/components/art";
 import { MoneyDemo } from "@/components/money-demo";
+import { SiteStrip } from "@/components/demo";
 import { ButtonLink, Logo } from "@/components/ui";
 import { formatUsd, toDecimal } from "@/lib/money";
+import { accessMode } from "@/server/access";
 import { sponsorship } from "@/server/env";
 
 const faqs = [
@@ -27,7 +29,8 @@ export default function Landing() {
   const sol = sponsorship();
   return (
     <main className="space-y-2 p-2 sm:space-y-3 sm:p-3">
-      <section className="relative flex min-h-[min(860px,calc(100svh-1.5rem))] flex-col overflow-hidden rounded-panel bg-night text-white">
+      <SiteStrip open={accessMode() === "open"} />
+      <section className="relative flex min-h-[min(860px,calc(100svh-4rem))] flex-col overflow-hidden rounded-panel bg-night text-white">
         <Streams animated className="max-sm:!h-[330px] max-sm:[mask-image:linear-gradient(to_bottom,#000_60%,transparent)]" />
         <div className="absolute inset-0 bg-[linear-gradient(to_top,#04100b_6%,transparent_58%)]" aria-hidden />
         <header className="relative flex items-center justify-between gap-6 px-5 py-5 sm:px-9">

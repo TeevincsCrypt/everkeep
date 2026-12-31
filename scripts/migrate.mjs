@@ -17,4 +17,9 @@ for (const name of (await readdir(dir)).filter((f) => f.endsWith(".sql")).sort()
   });
   console.log("applied", name);
 }
+const network = process.env.NEXT_PUBLIC_SOLANA_NETWORK || "devnet";
+await sql`insert into app_network (network) values (${network}) on conflict do nothing`;
+const [{ network: stamped }] = await sql`select network from app_network`;
 await sql.end();
+if (stamped !== network) throw new Error(`This database belongs to ${stamped}, but the app is set to ${network}. Check DATABASE_URL.`);
+console.log(`database ready for ${network}`);

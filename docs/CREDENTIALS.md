@@ -12,6 +12,7 @@ Put these in Vercel under Project → Settings → Environment Variables, or in 
 | Vibed Terminal key (`pk_term_`) | Terminal tab on the same page | `TOKENIZED_STOCK_API_KEY` | Mainnet only | Stock buying is off |
 | Solana RPC | Helius, QuickNode or Triton | `SOLANA_RPC_URL` | Match the network | The public endpoint works for testing but is rate limited |
 | Base RPC (optional) | Alchemy or QuickNode | `BASE_RPC_URL`, `NEXT_PUBLIC_BASE_RPC_URL` | Match the network | The public endpoint is used |
+| Launch access | You choose: empty, a list of Base addresses, or `open` | `MONEY_ACCESS` | Mainnet only | Nobody can move real money |
 | Token mint (optional) | After your token exists | `NEXT_PUBLIC_EVERKEEP_TOKEN_MINT` | Mainnet | Not shown |
 
 `NEXT_PUBLIC_BASE_RPC_URL` is visible in the browser, so restrict that key to your domain. Circle's CCTP needs no key.

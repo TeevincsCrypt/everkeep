@@ -1,4 +1,5 @@
 import "server-only";
+import { isMainnet } from "@/lib/chains";
 
 export function required(name: string): string {
   const v = process.env[name];
@@ -19,6 +20,11 @@ const int = (name: string, fallback: number) => {
 };
 export const sponsorship = () => ({
   lamports: BigInt(int("SPONSORSHIP_LAMPORTS", 5_000_000)),
-  minTransfer: BigInt(int("SPONSORSHIP_MIN_TRANSFER_MICROS", 5_000_000)),
-  dailyLimit: int("SPONSORSHIP_DAILY_LIMIT", 100),
+  minTransfer: BigInt(int("SPONSORSHIP_MIN_TRANSFER_MICROS", isMainnet ? 10_000_000 : 5_000_000)),
+  dailyLimit: int("SPONSORSHIP_DAILY_LIMIT", isMainnet ? 20 : 100),
 });
+
+/** The most one transfer or card payment can be, so an early mistake stays small. */
+export const maxPayment = () => BigInt(int("MAX_PAYMENT_MICROS", isMainnet ? 500_000_000 : 100_000_000_000));
+/** Kept back in the fee wallet, so a transfer that has left Base can always be delivered. */
+export const feeReserve = 20_000_000n;

@@ -14,6 +14,8 @@ export function vibedMode(): "test" | "live" {
   throw new NotConfigured("VIBED_API_KEY (use vbd_test_ on devnet and vbd_live_ on mainnet)");
 }
 
+export const cardsReady = () => { try { return !!vibedMode(); } catch { return false; } };
+
 export class VibedError extends Error {
   constructor(public status: number, public code: string, message: string) {
     super(`Vibed ${status} ${code}: ${message}`);

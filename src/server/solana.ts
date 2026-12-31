@@ -6,7 +6,7 @@ import {
 } from "@solana/web3.js";
 import { ed25519 } from "@noble/curves/ed25519.js";
 import bs58 from "bs58";
-import { BASE, DOMAIN, SOLANA } from "@/lib/chains";
+import { BASE, DOMAIN, isMainnet, SOLANA } from "@/lib/chains";
 import { associatedTokenAddress, createAtaIdempotent, pda, TOKEN_PROGRAM, transferChecked } from "@/lib/spl";
 import { required } from "./env";
 
@@ -16,6 +16,8 @@ export function relayer(): Keypair {
   const raw = required("SOLANA_FEE_PAYER_PRIVATE_KEY").trim();
   return Keypair.fromSecretKey(raw.startsWith("[") ? Uint8Array.from(JSON.parse(raw)) : bs58.decode(raw));
 }
+
+export const relayerLamports = async () => BigInt(await connection().getBalance(relayer().publicKey));
 
 const USDC = new PublicKey(SOLANA.usdcMint);
 const TOKEN_MESSENGER = new PublicKey(SOLANA.tokenMessengerProgram);
@@ -29,6 +31,9 @@ export async function walletBalances(owner: string) {
   const [lamports, account] = await Promise.all([c.getBalance(new PublicKey(owner)), c.getAccountInfo(usdcAccount(owner))]);
   return { lamports: BigInt(lamports), usdc: account ? account.data.readBigUInt64LE(64) : 0n };
 }
+
+/** Extra fee per compute unit. Mainnet is busier; at these limits it stays well under a cent. */
+const PRIORITY = isMainnet ? 100_000 : 20_000;
 
 // ── CCTP V2 mint ─────────────────────────────────────────────────────
 
@@ -113,7 +118,7 @@ export async function relayMint(owner: string, message: Buffer, attestation: Buf
   const [feeRecipient, tables] = await Promise.all([circleFeeRecipient(c), lookupTables(c)]);
   return sendAsRelayer(c, [
     ComputeBudgetProgram.setComputeUnitLimit({ units: 350_000 }),
-    ComputeBudgetProgram.setComputeUnitPrice({ microLamports: 20_000 }),
+    ComputeBudgetProgram.setComputeUnitPrice({ microLamports: PRIORITY }),
     receiveMessageInstruction({ payer, message, attestation, recipientTokenAccount: ata, feeRecipient }),
   ], tables);
 }
@@ -162,6 +167,8 @@ export async function buildUsdcPayment(owner: string, payAddress: string, amount
   const message = new TransactionMessage({
     payerKey: payer, recentBlockhash: blockhash,
     instructions: [
+      ComputeBudgetProgram.setComputeUnitLimit({ units: 80_000 }),
+      ComputeBudgetProgram.setComputeUnitPrice({ microLamports: PRIORITY }),
       createAtaIdempotent(payer, to, USDC),
       transferChecked({ source: associatedTokenAddress(from, USDC), mint: USDC, destination: associatedTokenAddress(to, USDC), owner: from, amount, decimals: 6 }),
     ],

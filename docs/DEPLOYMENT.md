@@ -41,4 +41,29 @@ Row level security is on for every table with no public policies, so Supabase's 
 
 ## 6. Mainnet
 
-Use a separate Vercel project and a separate database. Set `NEXT_PUBLIC_SOLANA_NETWORK=mainnet-beta`, a paid Solana RPC, a new fee wallet, the live Vibed key and webhook secret, and the Terminal key. Make the first transfer, card and stock purchase yourself with small amounts. Get legal advice on where you can offer cards and tokenized stocks.
+The demo and the real app run the same code as two Vercel projects. They never share a login, key, fee wallet or database area.
+
+| | Demo | Real money |
+| --- | --- | --- |
+| Address | useeverkeep.vercel.app | everkeep-live.vercel.app |
+| `NEXT_PUBLIC_SOLANA_NETWORK` | `devnet` | `mainnet-beta` |
+| Database | role `everkeep_app`, schema `public` | role `everkeep_live`, schema `everkeep_live` |
+| Vibed key | `vbd_test_` | `vbd_live_` |
+| Fee wallet | `npm run relayer:new` | `npm run relayer:new -- --live` |
+
+Safeguards:
+
+- A build stops if the Solana or Base connection, or the database, belongs to the other network.
+- Real money is closed until `MONEY_ACCESS` is set. Finishing something already started is never blocked.
+- No transfer can start while the fee wallet holds less than 0.02 SOL.
+- One transfer or card payment is at most 500 USDC (`MAX_PAYMENT_MICROS`).
+
+Opening it:
+
+1. Add the live Vibed key and webhook secret, the Terminal key and a dedicated Solana RPC. Send about 0.1 SOL to the live fee wallet.
+2. Set `MONEY_ACCESS` to your own Base address and redeploy. Every "Network check" and "Vibed check" line in the build log should be free of "PROBLEM".
+3. Do one small real journey: transfer, card, purchase, round-up, stock.
+4. Move the database to a paid plan with backups, and get legal advice on where you can offer cards and tokenized stocks.
+5. Set `MONEY_ACCESS=open` and redeploy.
+
+Redeploy after changing any variable.

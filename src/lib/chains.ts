@@ -25,6 +25,12 @@ export const SOLANA = {
   cctpLookupTable: isMainnet ? "qj4EYgsGpnRdt9rvQW3wWZR8JVaKPg9rG9EB8DNgfz8" : "29VCJ73d5aR5dE6oxaUkipntw1tFzDDKNLqrXE2ujWHW",
 };
 
+/** Everkeep pays to deliver each transfer, so real ones start a little higher. */
+export const MIN_TRANSFER = isMainnet ? 5_000_000n : 1_000_000n;
+
+/** The same app on the other network, when it has an address. */
+export const otherSite = (isMainnet ? process.env.NEXT_PUBLIC_DEMO_URL : process.env.NEXT_PUBLIC_LIVE_URL) || null;
+
 export const DOMAIN = { base: 6, solana: 5 } as const;
 export const IRIS = isMainnet ? "https://iris-api.circle.com" : "https://iris-api-sandbox.circle.com";
 

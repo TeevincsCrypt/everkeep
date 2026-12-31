@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ArrowDownToLine, ChartNoAxesColumn, CreditCard, House, List, PiggyBank, Settings } from "lucide-react";
-import { isMainnet } from "@/lib/chains";
+import { isMainnet, otherSite } from "@/lib/chains";
 import { Logo } from "./ui";
 
 const links = [
@@ -30,12 +30,12 @@ export function Nav() {
             </Link>
           ))}
         </nav>
-        {!isMainnet && <p className="mt-auto px-3 text-sm text-muted">Test network. Balances here have no real value.</p>}
+        {!isMainnet && <p className="mt-auto rounded-field bg-amber-soft p-3 text-sm text-amber"><b className="font-semibold">Demo mode.</b> Everything here is test money with no real value.{otherSite && <> <a href={otherSite} className="font-semibold underline underline-offset-2">Use the real Everkeep</a></>}</p>}
       </aside>
       <header className="flex items-center justify-between px-4 pt-4 md:hidden">
         <Link href="/app"><Logo /></Link>
         <span className="flex items-center gap-1">
-          {!isMainnet && <span className="rounded-full bg-amber-soft px-2.5 py-0.5 text-[13px] font-medium text-amber">Test network</span>}
+          {!isMainnet && <span className="rounded-full bg-amber-soft px-2.5 py-0.5 text-[13px] font-medium text-amber">Demo</span>}
           <Link href="/app/settings" aria-label="Settings" className="grid size-11 place-items-center text-muted"><Settings className="size-5" /></Link>
         </span>
       </header>

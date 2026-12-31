@@ -3,10 +3,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityList, activityItems } from "@/components/activity";
+import { NotOpen } from "@/components/demo";
 import { useOverview } from "@/components/overview";
 import { Button, Field, Notice, Page, Row, Section, shortAddress } from "@/components/ui";
 import { api, explain } from "@/lib/api";
-import { BASE, SOLANA } from "@/lib/chains";
+import { BASE, MIN_TRANSFER, SOLANA } from "@/lib/chains";
 import { baseBalances, type BurnArgs, discoverWallets, ensureAllowance, type EvmWallet, onBase, requestAccount, sendBurn, switchToBase } from "@/lib/evm";
 import { formatUsd, parseUsd, toDecimal } from "@/lib/money";
 
@@ -34,7 +35,7 @@ export default function AddMoney() {
   useEffect(() => { if (wallet) onBase(wallet.provider).then(setRight, () => setRight(null)); }, [wallet]);
 
   const tooMuch = amount !== null && bal !== null && amount > bal.usdc;
-  const valid = amount !== null && amount >= 1_000_000n && !tooMuch;
+  const valid = amount !== null && amount >= MIN_TRANSFER && !tooMuch && data.capabilities.money;
   useEffect(() => {
     if (!valid) return;
     let live = true;
@@ -82,9 +83,10 @@ export default function AddMoney() {
           {right === false && wallet && <Notice tone="wait">Your wallet is on a different network. <button type="button" className="font-semibold underline" onClick={() => switchToBase(wallet.provider).then(() => setRight(true), (e) => setError(explain(e)))}>Switch to {BASE.name}</button></Notice>}
           {bal?.eth === 0n && <Notice tone="wait">You&apos;ll need a little ETH on {BASE.name} to pay for sending. Fees on Solana are covered for new transfers that qualify.</Notice>}
           <div>
-            <Field label="Amount in USDC" inputMode="decimal" autoComplete="off" placeholder="200.00" value={text} disabled={!!stage} onChange={(e) => { setText(e.target.value); setError(null); }} hint="From $1" />
+            <Field label="Amount in USDC" inputMode="decimal" autoComplete="off" placeholder="200.00" value={text} disabled={!!stage} onChange={(e) => { setText(e.target.value); setError(null); }} hint={`From ${formatUsd(MIN_TRANSFER)}`} />
             {bal && bal.usdc > 0n && <button type="button" disabled={!!stage} className="mt-1 min-h-11 text-[15px] font-semibold text-leaf-dark" onClick={() => setText(toDecimal(bal.usdc))}>Move everything</button>}
           </div>
+          {!data.capabilities.money && <NotOpen />}
           {tooMuch && <Notice tone="bad">You have {formatUsd(bal!.usdc)} on {BASE.name}.</Notice>}
           {error && <Notice tone="bad">{error}</Notice>}
           {wallets?.length === 0 && <Notice tone="wait">We can&apos;t find your wallet in this browser. Open Everkeep where MetaMask is installed. <Link className="font-semibold underline" href="/start">Get help</Link></Notice>}

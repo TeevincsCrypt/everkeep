@@ -1,7 +1,7 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 const chain = vi.hoisted(() => ({ outcome: "confirmed", usdc: 200_000_000n, n: 0 }));
-vi.hoisted(() => { process.env.NEXT_PUBLIC_SOLANA_NETWORK = "mainnet-beta"; process.env.VIBED_API_KEY = "vbd_live_unit_test"; });
+vi.hoisted(() => { process.env.NEXT_PUBLIC_SOLANA_NETWORK = "mainnet-beta"; process.env.VIBED_API_KEY = "vbd_live_unit_test"; process.env.MONEY_ACCESS = "open"; });
 vi.mock("server-only", () => ({}));
 vi.mock("@/server/http", async () => ({ UserError: class extends Error {} }));
 vi.mock("@/server/solana", () => ({
@@ -102,5 +102,24 @@ vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
   });
   it("ignores sandbox events on a live key", async () => {
     expect(await handleVibedEvent(JSON.stringify({ id: `t-${userId}`, type: "card.transaction", livemode: false, data: { card_id: fake.cardId } }))).toBe("ignored");
+  });
+
+  it("keeps real money out until access is opened", async () => {
+    const mine = `0x${crypto.randomUUID().replaceAll("-", "")}abcdef01`;
+    await db()`insert into wallets (user_id, chain, wallet_type, address) values (${userId}, 'base', 'external', ${mine})`;
+    try {
+      for (const closed of ["", "yes", "0x1234", `0x${"0".repeat(40)}`]) {
+        process.env.MONEY_ACCESS = closed;
+        await expect(create()).rejects.toThrow(/small group/);
+      }
+      expect(fake.posts).toHaveLength(0);
+      process.env.MONEY_ACCESS = `0x${"0".repeat(40)}, ${mine.toUpperCase().replace("0X", "0x")}`;
+      await expect(create()).resolves.toBeTruthy();
+    } finally { process.env.MONEY_ACCESS = "open"; }
+  });
+
+  it("refuses more than the launch limit", async () => {
+    await expect(createCardPayment(userId, { purpose: "card", amount: 500_010_000n, phone: "+14155550123", key: crypto.randomUUID() })).rejects.toThrow(/most you can add/);
+    expect(fake.posts).toHaveLength(0);
   });
 });

@@ -2,7 +2,9 @@ import "server-only";
 import { PublicKey } from "@solana/web3.js";
 import { normalizeTransactions, usdFromNumber } from "@/lib/card-transactions";
 import { formatUsd, toDecimal } from "@/lib/money";
+import { requireMoneyAccess } from "./access";
 import { db } from "./db";
+import { maxPayment } from "./env";
 import { UserError } from "./http";
 import { earmarked, getBalances, lockUser, move } from "./ledger";
 import { notify } from "./notify";
@@ -48,6 +50,8 @@ export async function cardPricing() {
 export async function createCardPayment(userId: string, p: { purpose: "card" | "topup"; cardId?: string; amount: bigint; phone?: string; key: string }) {
   const livemode = vibedMode() === "live";
   if (p.amount % 10_000n) throw new UserError("Use whole cents.");
+  if (p.amount > maxPayment()) throw new UserError(`The most you can add at once is ${formatUsd(maxPayment())}.`);
+  await requireMoneyAccess(userId);
   const min = p.purpose === "card" ? firstMinimum : (await cardPricing()).topupMin;
   if (p.amount < min) throw new UserError(`The minimum is ${formatUsd(min)}.`);
   const card = p.purpose === "topup" ? await ownCard(userId, p.cardId ?? "00000000-0000-0000-0000-000000000000") : null;

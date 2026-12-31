@@ -15,7 +15,7 @@ export type Overview = {
   allocations: { id: string; kind: string; created_at: string; amount: string; account: string }[];
   notifications: { id: string; title: string; body: string | null; created_at: string; read_at: string | null }[];
   vault: { total: string; unfunded: string };
-  capabilities: { cards: boolean; investing: boolean };
+  capabilities: { money: boolean; cards: boolean; investing: boolean };
 };
 export function summarize(o: Overview) {
   const n = (s: string | null | undefined) => BigInt(s ?? 0);

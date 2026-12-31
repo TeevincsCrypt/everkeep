@@ -1,8 +1,10 @@
 import "server-only";
 import { isMainnet } from "@/lib/chains";
+import { hasMoneyAccess } from "./access";
 import { db } from "./db";
 import { getBalances } from "./ledger";
 import { walletBalances } from "./solana";
+import { cardsReady } from "./vibed";
 
 export async function overview(userId: string) {
   const sql = db();
@@ -37,6 +39,6 @@ export async function overview(userId: string) {
     solanaAddress: solana?.address ?? null, solanaWalletType: solana?.wallet_type ?? null,
     wallet, ledger, transfers, sponsorships, cards, cardTransactions, roundups, investments, cardPayments,
     preferences: prefs[0] ?? null, allocations, notifications, vault: vault[0],
-    capabilities: { cards: !!process.env.VIBED_API_KEY, investing: isMainnet && !!process.env.TOKENIZED_STOCK_API_KEY },
+    capabilities: { cards: cardsReady(), money: await hasMoneyAccess(userId), investing: isMainnet && !!process.env.TOKENIZED_STOCK_API_KEY },
   };
 }

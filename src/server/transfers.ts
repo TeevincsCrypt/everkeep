@@ -1,14 +1,15 @@
 import "server-only";
+import { MIN_TRANSFER } from "@/lib/chains";
 import { formatUsd } from "@/lib/money";
+import { requireMoneyAccess } from "./access";
 import { checkBurn, fetchAttestation, transferTerms } from "./cctp";
 import { db } from "./db";
-import { sponsorship } from "./env";
+import { feeReserve, maxPayment, sponsorship } from "./env";
 import { UserError } from "./http";
 import { notify } from "./notify";
-import { connection, findMint, messageNonce, relayMint, usdcAccount, usedNonceAddress } from "./solana";
+import { connection, findMint, messageNonce, relayerLamports, relayMint, usdcAccount, usedNonceAddress } from "./solana";
 import { sponsorTransfer } from "./sponsorship";
 
-const MIN_TRANSFER = 1_000_000n;
 const hexAccount = (owner: string) => `0x${Buffer.from(usdcAccount(owner).toBytes()).toString("hex")}` as `0x${string}`;
 
 async function userWallets(userId: string) {
@@ -18,13 +19,20 @@ async function userWallets(userId: string) {
 }
 
 export async function quoteTransfer(userId: string, amount: bigint) {
-  if (amount < MIN_TRANSFER) throw new UserError("The smallest transfer is $1.");
+  if (amount < MIN_TRANSFER) throw new UserError(`The smallest transfer is ${formatUsd(MIN_TRANSFER)}.`);
+  if (amount > maxPayment()) throw new UserError(`The most you can move at once is ${formatUsd(maxPayment())}.`);
+  await requireMoneyAccess(userId);
   const w = await userWallets(userId);
   if (!w.solana) throw new UserError("Set up your Solana wallet first.");
-  const terms = await transferTerms(amount);
+  // USDC that leaves Base must be deliverable, so nothing starts unless the fee wallet can finish it.
+  const [terms, fees] = await Promise.all([transferTerms(amount), relayerLamports()]);
+  if (fees < feeReserve) {
+    console.error(`FEE WALLET LOW: ${fees} lamports, transfers are paused`);
+    throw new UserError("Transfers are paused for a moment while we top up our side. Your USDC hasn't moved.", 503);
+  }
   const cfg = sponsorship();
   const [used] = await db()`select 1 from gas_sponsorships where (user_id = ${userId} or recipient = ${w.solana}) and status <> 'failed'`;
-  const eligible = !used && cfg.lamports > 0n && amount - terms.maxFee >= cfg.minTransfer;
+  const eligible = !used && cfg.lamports > 0n && fees >= feeReserve + cfg.lamports && amount - terms.maxFee >= cfg.minTransfer;
   return { amount, ...terms, minReceived: amount - terms.maxFee, destination: w.solana, sponsoredLamports: eligible ? cfg.lamports : 0n };
 }
 

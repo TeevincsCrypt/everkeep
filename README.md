@@ -63,7 +63,7 @@ npm run dev
 
 ```bash
 DATABASE_URL=... npm test                              # use a throwaway database
-LIVE=1 npx vitest run tests/live-chain.test.ts         # compares our mint with real ones on Solana Devnet
+LIVE=1 npx vitest run tests/live-chain.test.ts         # compares our mint with real ones; add NEXT_PUBLIC_SOLANA_NETWORK=mainnet-beta for mainnet
 node tests/e2e.cjs ./shots                             # browser journey; needs Playwright and a running app
 ```
 
