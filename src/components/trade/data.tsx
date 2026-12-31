@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { backupFor, type Source } from "@/lib/market-backup";
 import { terminal, TerminalError } from "@/lib/terminal";
 
 type State<T> = { path: string; data: T | null; error: string | null };
@@ -28,6 +29,15 @@ export function useLive<T>(path: string, every: number, whole: (data: T) => bool
           if (!whole(data)) set((old) => ({ path, data: old.path === path && old.data ? old.data : data, error: "The market isn't sending prices right now." }));
         } catch (e) {
           if (stop.signal.aborted) return;
+          // Vibed's feed is down or unreachable: use the stand-in, and keep trying Vibed first each time.
+          const down = e instanceof TerminalError && (e.status === 0 || e.status >= 500);
+          const other = down ? await Promise.resolve(backupFor(path, stop.signal)).catch(() => null) : null;
+          if (stop.signal.aborted) return;
+          if (other) {
+            set({ path, data: other as T, error: null });
+            timer = setTimeout(load, Math.max(every, 30_000));
+            return;
+          }
           set((old) => ({ path, data: old.path === path ? old.data : null, error: (e as Error).message }));
           // The API asks for a minute's pause when we've called too often.
           wait = e instanceof TerminalError && e.status === 429 ? 60_000 : Math.max(every, 20_000);
@@ -41,6 +51,10 @@ export function useLive<T>(path: string, every: number, whole: (data: T) => bool
   const mine = s.path === path;
   return { data: mine ? s.data : null, error: mine ? s.error : null, retry: () => { set({ path, data: null, error: null }); setRound((r) => r + 1); } };
 }
+
+export const Credit = ({ source }: { source?: Source }) => source ? (
+  <p className="px-5 py-3 text-sm text-fog">Data from <a href={source.url} target="_blank" rel="noreferrer" className="underline underline-offset-4 hover:text-white">{source.name}</a></p>
+) : null;
 
 export const Problem = ({ children, retry }: { children: React.ReactNode; retry?: () => void }) => (
   <div role="status" className="flex flex-col items-center justify-center gap-3 px-6 py-10 text-center text-[15px] text-fog">

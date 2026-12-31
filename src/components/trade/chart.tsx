@@ -2,14 +2,15 @@
 import { CandlestickSeries, createChart, HistogramSeries, type IChartApi, type ISeriesApi, type UTCTimestamp } from "lightweight-charts";
 import { useEffect, useRef, useState } from "react";
 import { type Candle, compact, percent, price, type Timeframe, timeframes } from "@/lib/terminal";
-import { Problem, useLive } from "./data";
+import type { Source } from "@/lib/market-backup";
+import { Credit, Problem, useLive } from "./data";
 
 const UP = "#2bb283", DOWN = "#dc3f4c";
 type Parts = { chart: IChartApi; candles: ISeriesApi<"Candlestick">; volume: ISeriesApi<"Histogram"> };
 
 export function PriceChart({ mint, symbol }: { mint: string; symbol: string }) {
   const [tf, setTf] = useState<Timeframe>("5m");
-  const { data, error, retry } = useLive<{ candles: Candle[] }>(`/tokens/${mint}/candles?tf=${tf}`, 20_000);
+  const { data, error, retry } = useLive<{ candles: Candle[]; source?: Source }>(`/tokens/${mint}/candles?tf=${tf}`, 20_000);
   const box = useRef<HTMLDivElement>(null), parts = useRef<Parts | null>(null), shown = useRef(""), byTime = useRef(new Map<number, Candle>());
   const [hover, setHover] = useState<Candle | null>(null);
 
@@ -57,6 +58,7 @@ export function PriceChart({ mint, symbol }: { mint: string; symbol: string }) {
         {!data && error && <div className="absolute inset-0 grid place-items-center"><Problem retry={retry}>{error}</Problem></div>}
         {empty && <div className="absolute inset-0 grid place-items-center"><Problem>No trades in this timeframe yet. Try a longer one.</Problem></div>}
       </div>
+      <Credit source={data?.source} />
     </section>
   );
 }

@@ -4,7 +4,8 @@ import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ArrowLeft, Check, Copy, ExternalLink } from "lucide-react";
 import { PriceChart } from "@/components/trade/chart";
-import { Problem, TokenLogo, useLive } from "@/components/trade/data";
+import type { Source } from "@/lib/market-backup";
+import { Credit, Problem, TokenLogo, useLive } from "@/components/trade/data";
 import { TradePanel } from "@/components/trade/panel";
 import { shortAddress } from "@/components/ui";
 import { ago, changeColor, compact, type Holder, percent, price, type Token, type Trade } from "@/lib/terminal";
@@ -66,27 +67,27 @@ const table = "tnum w-full text-right text-[15px] [&_td]:py-2.5 [&_td]:pr-5 [&_t
 const Loading = () => <div role="status" aria-label="Loading" className="h-48 animate-pulse bg-white/[.03]" />;
 
 function Trades({ mint, symbol }: { mint: string; symbol: string }) {
-  const { data, error, retry } = useLive<{ trades: Trade[] }>(`/tokens/${mint}/trades`, 10_000);
+  const { data, error, retry } = useLive<{ trades: Trade[]; source?: Source }>(`/tokens/${mint}/trades`, 10_000);
   if (!data) return error ? <Problem retry={retry}>{error}</Problem> : <Loading />;
   if (!data.trades.length) return <Problem>No trades yet.</Problem>;
   return (
-    <table className={table}>
+    <><table className={table}>
       <thead className="text-sm text-fog"><tr><th scope="col" className="text-left">Side</th><th scope="col">Value</th><th scope="col" className="max-sm:hidden">{symbol}</th><th scope="col">Price</th><th scope="col">Time</th><th scope="col" className="max-sm:hidden">Receipt</th></tr></thead>
       <tbody>{data.trades.map((x) => (
         <tr key={x.id}><td className={`text-left font-semibold ${x.side === "buy" ? "text-up" : "text-down"}`}>{x.side === "buy" ? "Buy" : "Sell"}</td><td>{price(x.usd)}</td><td className="max-sm:hidden">{compact(x.amount)}</td><td>{price(x.price)}</td><td className="text-fog">{ago(x.at)}</td>
           <td className="max-sm:hidden">{x.tx && <a href={`https://solscan.io/tx/${x.tx}`} target="_blank" rel="noreferrer" aria-label="View trade on Solscan" className="inline-block p-1 text-fog hover:text-white"><ExternalLink className="size-4" aria-hidden /></a>}</td></tr>
       ))}</tbody>
-    </table>
+    </table><Credit source={data.source} /></>
   );
 }
 function Holders({ mint }: { mint: string }) {
-  const { data, error, retry } = useLive<{ holders: Holder[] }>(`/tokens/${mint}/holders`, 60_000);
+  const { data, error, retry } = useLive<{ holders: Holder[]; source?: Source }>(`/tokens/${mint}/holders`, 60_000);
   if (!data) return error ? <Problem retry={retry}>{error}</Problem> : <Loading />;
   if (!data.holders.length) return <Problem>No holders to show yet.</Problem>;
   return (
-    <table className={table}>
+    <><table className={table}>
       <thead className="text-sm text-fog"><tr><th scope="col" className="text-left">Wallet</th><th scope="col">Amount</th><th scope="col">Share</th></tr></thead>
       <tbody>{data.holders.map((h, i) => <tr key={h.wallet}><td className="text-left"><span className="mr-3 inline-block w-6 text-fog">{i + 1}</span><a href={`https://solscan.io/account/${h.wallet}`} target="_blank" rel="noreferrer" className={out}>{shortAddress(h.wallet)}</a></td><td>{compact(h.amount)}</td><td>{h.pct == null ? "–" : `${h.pct.toFixed(2)}%`}</td></tr>)}</tbody>
-    </table>
+    </table><Credit source={data.source} /></>
   );
 }

@@ -26,6 +26,7 @@ let page;
     if (r.headers()["x-vibed-key"]?.slice(0, 8) !== "pk_term_") sentHeader = false;
     if (path === "/submit") { submits.push(r.postDataJSON()); return mode === "ok" ? json(200, { signature: "5".repeat(88), recorded: true }) : mode === "down" ? json(502, { error: { code: "UNAVAILABLE", message: "Solana is busy." } }) : json(400, { error: { code: "REFUSED", message: "The wallet needs a little SOL for the network fee." } }); }
     if (process.env.FAKE_FEEDS && /candles|trades|holders/.test(path)) return json(200, fake(path));
+    if (!process.env.FAKE_FEEDS && /candles|trades|holders/.test(path)) return json(502, { error: { code: "UNAVAILABLE", message: "Market data is unavailable right now." } });
     if (noPrices && path === "/tokens") return json(200, { tokens: noPrices });
     if (searchDown && path.startsWith("/search")) return json(502, { error: { code: "UNAVAILABLE", message: "Market data is unavailable right now." } });
     const ask = () => fetch(r.url(), { method: r.method(), headers: { "x-vibed-key": r.headers()["x-vibed-key"], "content-type": "application/json" }, body: r.postData() ?? undefined });
@@ -34,6 +35,14 @@ let page;
     for (let i = 0; i < 8 && !/candles|trades|holders/.test(path) && (res.status >= 500 || (path === "/tokens" && text.slice(0, 400).includes('"price":null'))); i++) { await new Promise((ok) => setTimeout(ok, 1500)); res = await ask(); text = await res.text(); } answers.push(`${path} ${res.status} ${text.slice(0, 160)}`);
     return route.fulfill({ status: res.status, body: text, headers: { "content-type": "application/json", "access-control-allow-origin": "*" } }).catch(() => {});
   });
+  // Without FAKE_FEEDS, Vibed's market feeds are made to fail, and the labelled backups must take over with these made-up answers.
+  await page.route("https://api.geckoterminal.com/**", (route) => {
+    const u = route.request().url(), f = fake(u.includes("/ohlcv/") ? "/candles" : "/trades"), usdc = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
+    return route.fulfill({ headers: { "access-control-allow-origin": "*" }, json: u.includes("/pools?") ? { data: [{ attributes: { address: "Pool" }, relationships: { base_token: { data: { id: `solana_${BONK}` } } } }] }
+      : u.includes("/ohlcv/") ? { data: { attributes: { ohlcv_list: f.candles.map((c) => [c.t, c.o, c.h, c.l, c.c, c.v]).reverse() } } }
+      : { data: f.trades.map((t) => ({ id: t.id, attributes: { from_token_address: t.side === "buy" ? usdc : BONK, to_token_address: t.side === "buy" ? BONK : usdc, from_token_amount: String(t.side === "buy" ? t.usd : t.amount), to_token_amount: String(t.side === "buy" ? t.amount : t.usd), price_from_in_usd: "0.000002", price_to_in_usd: "0.000002", volume_in_usd: String(t.usd), tx_hash: "x", tx_from_address: t.wallet, block_timestamp: t.at } })) } });
+  });
+  await page.route("**/api/trade/holders**", (route) => route.fulfill({ json: fake("/holders") }));
   await page.route("**/api/trade/balances**", (route) => route.fulfill({ json: { lamports: "50000000", usdc: "40250000", token: "123456789000" } }));
   await page.exposeFunction("__signTx", (b64) => {
     const tx = VersionedTransaction.deserialize(Buffer.from(b64, "base64"));
@@ -70,7 +79,12 @@ let page;
   await page.waitForURL(`**/trade/${BONK}`); await page.getByRole("heading", { name: /BONK/ }).waitFor();
   if (!process.env.FAKE_FEEDS) await page.waitForTimeout(3000);
   for (const t of ["1m", "15m", "1h", "4h", "1D", "5m"]) await page.getByRole("button", { name: t, exact: true }).click();
-  await page.waitForTimeout(1500); await shot("token");
+  await page.waitForTimeout(1500);
+  const backup = !process.env.FAKE_FEEDS, credit = (n) => page.getByRole("main").getByRole("link", { name: n, exact: true });
+  if (backup) await credit("GeckoTerminal").nth(1).waitFor();
+  await rows.first().waitFor(); assert.equal(await credit("GeckoTerminal").count(), backup ? 2 : 0, "backup data is labelled, Vibed's isn't");
+  await shot("token");
+  await page.getByRole("button", { name: "Top holders" }).click(); await page.getByText("2.40%").waitFor(); assert.equal(await credit("Solana").count(), backup ? 1 : 0);
 
   const panel = page.getByRole("region", { name: "Trade BONK" }), pay = panel.locator("input[inputmode=decimal]");
   await panel.getByRole("button", { name: "Connect wallet" }).click();
