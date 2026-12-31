@@ -13,6 +13,12 @@
   --color-mint: #d9efdf;
   --color-pine: #0f3427;
   --color-night: #06130e;
+  --color-panel: #0b1a14;
+  --color-edge: #1c3027;
+  --color-fog: #93a69c;
+  --color-up: #5fd6a2;
+  --color-down: #ff8d85;
+  --color-gold: #ecc35f;
   --color-amber: #8a5a00;
   --color-amber-soft: #f8ecd0;
   --color-rust: #a8321f;
@@ -25,6 +31,10 @@
 
 html { color-scheme: light; scroll-behavior: smooth; }
 body { background: var(--color-paper); color: var(--color-ink); font-family: var(--font-sans); overflow-x: clip; }
+/* The trading terminal is dark all the way to the edges. */
+html:has(.term) { color-scheme: dark; scroll-behavior: auto; }
+body:has(.term) { background: var(--color-night); }
+.term :focus-visible { outline-color: var(--accent); }
 h1, h2, h3 { letter-spacing: -0.035em; text-wrap: balance; }
 /* The second voice in a headline. Set a touch larger so its x-height matches the sans. */
 .it { font-family: var(--font-serif); font-style: italic; font-weight: 400; font-size: 1.08em; line-height: 0.9; letter-spacing: -0.02em; }

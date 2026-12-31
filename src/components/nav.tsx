@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowDownToLine, ChartNoAxesColumn, CreditCard, House, List, PiggyBank, Settings } from "lucide-react";
+import { ArrowDownToLine, CandlestickChart, ChartNoAxesColumn, CreditCard, House, List, PiggyBank, Settings } from "lucide-react";
 import { isMainnet, otherSite } from "@/lib/chains";
 import { Logo } from "./ui";
 
@@ -11,6 +11,8 @@ const links = [
   { href: "/app/card", label: "Card", icon: CreditCard, mobile: true },
   { href: "/app/vault", label: "Change Vault", short: "Vault", icon: PiggyBank, mobile: true },
   { href: "/app/portfolio", label: "Investments", short: "Invest", icon: ChartNoAxesColumn, mobile: true },
+  // Trading is real money only, so it isn't offered inside the demo.
+  ...(isMainnet ? [{ href: "/trade", label: "Trade", icon: CandlestickChart, mobile: false }] : []),
   { href: "/app/activity", label: "Activity", icon: List, mobile: true },
   { href: "/app/settings", label: "Settings", icon: Settings, mobile: false },
 ];

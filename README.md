@@ -17,6 +17,12 @@ Built for the Vibed Solana Hackathon. Main track: **Bring Users to Solana**. Sec
 7. **Round up.** Spend $8.40 and $0.60 moves from your investing reserve into your Change Vault.
 8. **Invest it** in tokenized stocks, after seeing the price and signing with your own wallet.
 
+## Trading terminal
+
+`/trade` is a dark trading terminal built on Vibed's Terminal API: token lists, search, charts, latest trades, top holders, and buying and selling with USDC. People connect Phantom, Solflare or Backpack, and that wallet signs every trade. The name, logo, accent colour and fee come from the Vibed panel.
+
+It runs on Solana mainnet only, so the demo site forwards `/trade` to the real one. Before anything is sent, Everkeep checks that the wallet didn't alter the trade and that the price didn't worsen by more than 1% after the quote. `node tests/trade.e2e.cjs` checks it in a real browser and never sends a trade.
+
 ## Who holds what
 
 | Money | Held by |

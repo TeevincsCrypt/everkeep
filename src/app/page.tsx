@@ -38,7 +38,7 @@ export default function Landing() {
         <div className="absolute inset-0 bg-[linear-gradient(to_top,#04100b_6%,transparent_58%)]" aria-hidden />
         <header className="relative flex items-center justify-between gap-6 px-5 py-5 sm:px-9">
           <Logo onDark />
-          <nav aria-label="Page" className="hidden gap-8 text-[15px] text-white/80 md:flex">{[["#how", "How it works"], ["#inside", "What's inside"], ["#who", "Who holds what"], ["#questions", "Questions"]].map(([href, label]) => <a key={href} href={href} className="py-2 transition-colors hover:text-white">{label}</a>)}</nav>
+          <nav aria-label="Page" className="hidden gap-8 text-[15px] text-white/80 md:flex">{[["#how", "How it works"], ["#inside", "What's inside"], ["#who", "Who holds what"], ["#questions", "Questions"], ["/trade", "Trade"]].map(([href, label]) => <a key={href} href={href} className="py-2 transition-colors hover:text-white">{label}</a>)}</nav>
           <ButtonLink href="/start" look="light">Open app</ButtonLink>
         </header>
         <div className="relative mt-auto grid items-end gap-10 px-5 pt-52 pb-8 sm:px-9 sm:pb-11 lg:grid-cols-[minmax(0,1fr)_400px]">

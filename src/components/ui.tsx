@@ -100,10 +100,10 @@ export function Dialog({ open, onClose, title, children }: { open: boolean; onCl
   );
 }
 
-export const Logo = ({ onDark = false }: { onDark?: boolean }) => (
+export const Logo = ({ onDark = false, name = "Everkeep" }: { onDark?: boolean; name?: string }) => (
   <span className="inline-flex items-center gap-2.5 text-[17px] font-semibold tracking-tight">
     <svg viewBox="0 0 32 32" className="size-7" aria-hidden><rect width="32" height="32" rx="10" fill={onDark ? "#d9efdf" : "#0f3427"} /><path d="M9 9h14v4H9zM9 14.500h9v4H9zM9 20h14v4H9z" fill={onDark ? "#0f3427" : "#d9efdf"} /><path d="M19.500 14.500H23v4h-3.500z" fill={onDark ? "#d39c22" : "#f0c75e"} /></svg>
-    Everkeep
+    {name}
   </span>
 );
 export const shortAddress = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`;
