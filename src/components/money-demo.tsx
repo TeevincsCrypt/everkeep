@@ -40,8 +40,8 @@ export function MoneyDemo() {
   const left = spendTotal > spent ? spendTotal - spent : 0n;
   const counted = useCount(Number(change));
   return (
-    <div className="grid gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16">
-      <div className="space-y-8">
+    <div className="grid gap-3 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+      <div className="space-y-7 rounded-card bg-white p-6 text-ink sm:p-8">
         <label className="block"><span className="flex justify-between font-medium">Bring from Base <b className="tnum font-semibold">{formatUsd(total)}</b></span><input type="range" min={100} max={1000} step={50} value={amount} onChange={(e) => setAmount(+e.target.value)} className="mt-3 h-8 w-full accent-leaf" /></label>
         <label className="block"><span className="flex justify-between font-medium">Keep for spending <b className="tnum font-semibold">{share}%</b></span><input type="range" min={60} max={95} step={5} value={share} onChange={(e) => setShare(+e.target.value)} className="mt-3 h-8 w-full accent-leaf" /></label>
         <fieldset>
@@ -56,9 +56,9 @@ export function MoneyDemo() {
           </ul>
         </fieldset>
       </div>
-      <div className="self-center rounded-card bg-pine p-6 text-paper sm:p-9">
+      <div className="flex flex-col justify-between rounded-card bg-night p-6 text-white sm:p-9">
         <p className="text-mint/80">Your spare change so far</p>
-        <p className="tnum mt-1 mb-9 text-[56px] leading-none font-semibold tracking-tight sm:text-[72px]"><span aria-hidden>{formatUsd(BigInt(counted))}</span><span className="sr-only" aria-live="polite">{formatUsd(change)}</span></p>
+        <p className="tnum mt-2 mb-10 text-[72px] leading-none font-medium tracking-tight sm:text-[120px]"><span aria-hidden>{formatUsd(BigInt(counted))}</span><span className="sr-only" aria-live="polite">{formatUsd(change)}</span></p>
         <div className="fill-bar"><SplitBar onDark parts={[{ label: "Left to spend", amount: left, color: "#d9efdf" }, { label: "Spent", amount: spent, color: "#4d6c61" }, { label: "Investing", amount: reserve - change, color: "#5fc48d" }, { label: "Change Vault", amount: change, color: "#e9c46a" }]} /></div>
         <p className="mt-7 text-sm text-mint/70">Example only. Leaves out transfer and card fees, which you always see before you confirm.</p>
       </div>

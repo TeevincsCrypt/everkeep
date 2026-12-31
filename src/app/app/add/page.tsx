@@ -71,12 +71,12 @@ export default function AddMoney() {
   }
 
   return (
-    <Page title="Move USDC to Solana" intro="Send USDC from Base and receive the same native USDC in your own Solana wallet.">
-      <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-        <form className="space-y-5" onSubmit={(e) => { e.preventDefault(); if (q) void send(); }}>
-          <div className="rounded-card bg-surface p-5">
-            <p className="text-sm text-muted">Available on {BASE.name}, {shortAddress(base)}</p>
-            <p className="tnum mt-1 text-3xl font-semibold">{bal ? formatUsd(bal.usdc) : balError ? "Unavailable" : "…"}</p>
+    <Page title={<>Move USDC <i className="it">to Solana</i></>} intro="Send USDC from Base and receive the same native USDC in your own Solana wallet.">
+      <div className="grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+        <form className="space-y-5 rounded-card bg-white p-5 sm:p-7" onSubmit={(e) => { e.preventDefault(); if (q) void send(); }}>
+          <div className="rounded-field bg-[linear-gradient(160deg,#dff5e8,#b9e6cd)] p-5">
+            <p className="text-sm text-pine">Available on {BASE.name}, {shortAddress(base)}</p>
+            <p className="tnum mt-1 text-4xl font-medium">{bal ? formatUsd(bal.usdc) : balError ? "Unavailable" : "…"}</p>
             {balError && <button type="button" onClick={load} className="mt-2 min-h-11 font-semibold text-leaf-dark">Try again</button>}
           </div>
           {right === false && wallet && <Notice tone="wait">Your wallet is on a different network. <button type="button" className="font-semibold underline" onClick={() => switchToBase(wallet.provider).then(() => setRight(true), (e) => setError(explain(e)))}>Switch to {BASE.name}</button></Notice>}
@@ -90,8 +90,8 @@ export default function AddMoney() {
           {wallets?.length === 0 && <Notice tone="wait">We can&apos;t find your wallet in this browser. Open Everkeep where MetaMask is installed. <Link className="font-semibold underline" href="/start">Get help</Link></Notice>}
           <Button type="submit" className="w-full" disabled={!q || !wallet} busy={!!stage}>{stage ?? (amount && valid ? `Move ${formatUsd(amount)}` : "Move USDC")}</Button>
         </form>
-        <div>
-          <h2 className="text-lg font-semibold">Before you confirm</h2>
+        <div className="rounded-card bg-white p-5 sm:p-7">
+          <h2 className="text-xl font-medium">Before you confirm</h2>
           <dl className="mt-2">
             <Row label="You send">{amount ? formatUsd(amount) : "–"}</Row>
             <Row label="From">{BASE.name}</Row><Row label="To">{SOLANA.name}, {shortAddress(data.solanaAddress!)}</Row>

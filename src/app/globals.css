@@ -2,26 +2,33 @@
 
 @theme {
   --font-sans: "Instrument Sans Variable", system-ui, sans-serif;
-  --color-paper: #f7f8f5;
-  --color-surface: #eceFea;
-  --color-line: #dbe0d8;
+  --font-serif: "Instrument Serif", Georgia, serif;
+  --color-paper: #eef3ef;
+  --color-surface: #e9f2ec;
+  --color-line: #d8e3db;
   --color-ink: #17201b;
   --color-muted: #59645d;
   --color-leaf: #1b7a4b;
   --color-leaf-dark: #12573a;
   --color-mint: #d9efdf;
-  --color-pine: #12342a;
+  --color-pine: #0f3427;
+  --color-night: #06130e;
   --color-amber: #8a5a00;
   --color-amber-soft: #f8ecd0;
   --color-rust: #a8321f;
   --color-rust-soft: #f9e2dd;
-  --radius-card: 14px;
+  --radius-card: 24px;
+  --radius-field: 14px;
+  --radius-panel: 32px;
   --ease-settle: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 html { color-scheme: light; scroll-behavior: smooth; }
 body { background: var(--color-paper); color: var(--color-ink); font-family: var(--font-sans); overflow-x: clip; }
-h1, h2, h3 { letter-spacing: -0.02em; text-wrap: balance; }
+h1, h2, h3 { letter-spacing: -0.035em; text-wrap: balance; }
+/* The second voice in a headline. Set a touch larger so its x-height matches the sans. */
+.it { font-family: var(--font-serif); font-style: italic; font-weight: 400; font-size: 1.08em; line-height: 0.9; letter-spacing: -0.02em; }
+.ink-in { background: linear-gradient(100deg, #17201b 30%, #1b7a4b 48%, #3a9a69 60%) 0 0 / 260% 100%; background-clip: text; color: transparent; }
 .tnum { font-variant-numeric: tabular-nums; }
 :focus-visible { outline: 2px solid var(--color-leaf); outline-offset: 2px; }
 button:not(:disabled), summary, select { cursor: pointer; }
@@ -33,10 +40,8 @@ dialog::backdrop { background: rgb(18 52 42 / 0.45); }
   .line-moves { animation: line-moves 0.8s var(--ease-settle) backwards; }
   .line-grows { transform-origin: 0 100%; animation: line-grows 0.8s 0.14s var(--ease-settle) backwards; }
   .hero-rise { animation: rise 0.7s 0.24s var(--ease-settle) backwards; }
-  /* A purchase in order: card, receipt, then the change splitting off. */
-  .hero-card { animation: card-in 0.9s 0.15s var(--ease-settle) backwards; }
-  .wave { animation: wave 3.2s 0.15s var(--ease-settle) backwards; }
-  .wave-front { animation-duration: 4s; }
+  /* The streams draw in, the receipt lands, then the change splits off. */
+  .streams path { stroke-dasharray: 1; animation: draw 1.9s var(--ease-settle) backwards; }
   .hero-receipt { animation: receipt-in 0.7s 0.75s var(--ease-settle) backwards; }
   .hero-change { animation: split-off 0.8s 1.4s var(--ease-settle) backwards; }
   .hero-keep { animation: rise 0.5s 1.85s var(--ease-settle) backwards; }
@@ -44,7 +49,8 @@ dialog::backdrop { background: rgb(18 52 42 / 0.45); }
   @supports (animation-timeline: view()) {
     .reveal { animation: rise linear backwards; animation-timeline: view(); animation-range: entry calc(5% + var(--i, 0) * 12%) entry calc(75% + var(--i, 0) * 12%); }
     .fill-bar > div > div:first-child { animation: wipe linear backwards; animation-timeline: view(); animation-range: entry 20% cover 38%; }
-    .closing-bar { animation: wipe linear backwards; animation-timeline: view(); animation-range: entry 0% cover 30%; }
+    .crossing { transform-origin: 0 50%; animation: cross linear backwards; animation-timeline: view(); animation-range: entry 40% cover 40%; }
+    .ink-in { animation: ink linear both; animation-timeline: view(); animation-range: entry 30% cover 62%; }
   }
   @supports selector(::details-content) {
     .faq { interpolate-size: allow-keywords; }
@@ -55,8 +61,9 @@ dialog::backdrop { background: rgb(18 52 42 / 0.45); }
 @keyframes line-moves { from { opacity: 0; transform: translateX(-36px); } }
 @keyframes line-grows { from { opacity: 0; transform: scale(0.86); } }
 @keyframes rise { from { opacity: 0; transform: translateY(18px); } }
-@keyframes card-in { from { opacity: 0; transform: translateY(40px) rotate(-5deg); } }
-@keyframes wave { from { transform: translate(90px, 70px); } }
+@keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes cross { from { transform: scaleX(0); } }
+@keyframes ink { from { background-position: 100% 0; } to { background-position: 0 0; } }
 @keyframes receipt-in { from { opacity: 0; transform: translateY(36px); } }
 @keyframes split-off { from { flex-grow: 0; } }
 @keyframes wipe { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }

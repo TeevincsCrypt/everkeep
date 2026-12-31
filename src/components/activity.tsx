@@ -35,7 +35,7 @@ export function activityItems(o: Overview): Item[] {
 
 export function ActivityList({ items }: { items: Item[] }) {
   return (
-    <ul className="divide-y divide-line border-y border-line">
+    <ul className="divide-y divide-line rounded-card bg-white px-5 py-2 sm:px-7">
       {items.map((i) => {
         const title: ReactNode = i.href ? <Link href={i.href} className="font-medium underline-offset-4 hover:underline">{i.title}</Link> : <span className="font-medium">{i.title}</span>;
         return (

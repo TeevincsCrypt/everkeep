@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import QRCode from "qrcode";
 import { Eye, KeyRound, Plus, Smartphone, Snowflake } from "lucide-react";
 import { ActivityList, activityItems } from "@/components/activity";
+import { CardFace } from "@/components/art";
 import { useOverview } from "@/components/overview";
 import { Button, Dialog, Empty, Field, Notice, Page, Pill, Row, Section } from "@/components/ui";
 import { api, explain } from "@/lib/api";
@@ -30,7 +31,7 @@ export default function CardPage() {
   }, [waiting, refresh]);
 
   if (!data.capabilities.cards)
-    return <Page title="Virtual card"><Empty title="Cards aren't switched on yet">Everkeep&apos;s card programme is being connected. Your USDC, allocations and Change Vault work in the meantime.</Empty></Page>;
+    return <Page title={<>Virtual <i className="it">card</i></>}><Empty title="Cards aren't switched on yet">Everkeep&apos;s card programme is being connected. Your USDC, allocations and Change Vault work in the meantime.</Empty></Page>;
 
   async function freeze() {
     setBusy(true);
@@ -40,20 +41,20 @@ export default function CardPage() {
   }
   const ready = card && !card.activation_pending;
   return (
-    <Page title="Virtual card" intro="Pay online, or with Apple Pay and Google Pay. Your card balance is held by the card provider, separately from your own wallet.">
+    <Page title={<>Virtual <i className="it">card</i></>} intro="Pay online, or with Apple Pay and Google Pay. Your card balance is held by the card provider, separately from your own wallet.">
       <div className="space-y-4">
         {error && <Notice tone="bad">{error}</Notice>}
         {open?.status === "needs_review" && <Notice tone="bad">Your {formatUsd(open.pay_amount)} payment arrived, but the card step didn&apos;t complete. We&apos;ve been alerted and need to put this right.</Notice>}
         {open && open.status !== "needs_review" && <Notice tone="wait">{open.purpose === "card" ? "Your card is being made" : `${formatUsd(open.amount)} is being added to your card`}. This usually takes about a minute, but can take up to an hour.</Notice>}
       </div>
       {!card ? !open && (
-        <div className="grid items-center gap-8 md:grid-cols-2"><Face /><div><h2 className="text-2xl font-semibold">Get your virtual card</h2><p className="mt-2 text-muted">Pay for it from the USDC you set aside for spending. You need a mobile number, and your first top-up is at least $10.</p><Button className="mt-6" onClick={() => setPanel("pay")}>Get your card</Button></div></div>
+        <div className="mt-4 grid items-center gap-8 rounded-card bg-white p-5 sm:p-8 md:grid-cols-2"><CardFace /><div><h2 className="text-3xl font-medium">Get your virtual card</h2><p className="mt-2 text-muted">Pay for it from the USDC you set aside for spending. You need a mobile number, and your first top-up is at least $10.</p><Button className="mt-6" onClick={() => setPanel("pay")}>Get your card</Button></div></div>
       ) : (
-        <div className="mt-4 grid items-start gap-8 md:grid-cols-2">
-          <Face card={card} />
+        <div className="mt-4 grid items-center gap-8 rounded-card bg-white p-5 sm:p-8 md:grid-cols-2">
+          <CardFace lastFour={card.last_four} frozen={card.frozen} />
           <div>
             <div className="flex items-center gap-3"><p className="text-muted">Card balance</p><Pill tone={card.activation_pending ? "wait" : card.frozen ? "plain" : "good"}>{card.activation_pending ? "Switching on" : card.frozen ? "Frozen" : card.status === "active" ? "Active" : card.status}</Pill>{!card.livemode && <Pill tone="wait">Test card</Pill>}</div>
-            <p className="tnum mt-1 text-[40px] leading-none font-semibold">{card.provider_balance === null ? "–" : formatUsd(card.provider_balance)}</p>
+            <p className="tnum mt-1 text-[52px] leading-none font-medium">{card.provider_balance === null ? "–" : formatUsd(card.provider_balance)}</p>
             {card.activation_pending && <p className="mt-3 text-muted">New cards switch on a few minutes after the first top-up. You&apos;ll see the details here when it&apos;s ready.</p>}
             <div className="mt-6 grid grid-cols-2 gap-3">
               <Button onClick={() => setPanel("pay")} disabled={card.frozen || !!open}><Plus className="size-4" />Top up</Button>
@@ -74,16 +75,6 @@ export default function CardPage() {
         <Dialog open={panel === "wallet"} onClose={() => setPanel(null)} title="Add to your phone"><WalletLink id={card.id} /></Dialog>
       </>}
     </Page>
-  );
-}
-
-function Face({ card }: { card?: Card }) {
-  return (
-    <div className={`relative flex aspect-[1.586] w-full max-w-[420px] flex-col justify-between overflow-hidden rounded-[18px] bg-pine p-6 text-paper ${card?.frozen ? "opacity-60" : ""}`}>
-      <svg viewBox="0 0 400 252" className="absolute inset-0 size-full" aria-hidden><path d="M400 40C300 60 270 150 160 170S20 200 0 252h400z" fill="#1b4a3a" /><path d="M400 120c-70 10-110 70-190 84S70 230 50 252h350z" fill="#256349" /></svg>
-      <span className="relative flex justify-between"><b className="text-lg font-semibold">Everkeep</b><span className="text-sm text-mint">Virtual card</span></span>
-      <span className="tnum relative text-lg tracking-[0.12em]">•••• {card?.last_four ?? "••••"}</span>
-    </div>
   );
 }
 
@@ -171,7 +162,7 @@ function Codes({ id }: { id: string }) {
   if (error) return <Notice tone="bad">{error}</Notice>;
   if (!data) return <p className="text-muted">Checking for codes…</p>;
   if (!data.codes.length) return <p className="text-muted">No codes in the last 30 minutes. When a shop asks you to verify a payment, the code appears here.</p>;
-  return <><ul className="space-y-3">{data.codes.map((c, i) => <li key={i} className="tnum rounded-[10px] bg-surface p-4 text-3xl font-semibold tracking-widest">{c.code}</li>)}</ul><p className="mt-4 text-sm text-muted">Only enter a code for a payment you&apos;re making right now. Never read it out to anyone.</p></>;
+  return <><ul className="space-y-3">{data.codes.map((c, i) => <li key={i} className="tnum rounded-field bg-surface p-4 text-3xl font-semibold tracking-widest">{c.code}</li>)}</ul><p className="mt-4 text-sm text-muted">Only enter a code for a payment you&apos;re making right now. Never read it out to anyone.</p></>;
 }
 function WalletLink({ id }: { id: string }) {
   const { data, error } = useAsk<{ link: string | null }>(id, "wallet");

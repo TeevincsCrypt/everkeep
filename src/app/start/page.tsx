@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { Check, Copy } from "lucide-react";
+import { Streams } from "@/components/art";
 import { Button, Field, Logo, Notice } from "@/components/ui";
 import { api, ApiError, explain } from "@/lib/api";
 import { type InjectedSolana, injectedSolanaWallets, newRecoveryWords, normalizeWords, saveWallet, signWithWords, validWords } from "@/lib/browser-wallet";
@@ -32,7 +33,9 @@ export default function Start() {
   const steps = ["Connect your wallet", "Set up Solana", "Move USDC"];
   const at = step === "solana" ? 1 : 0;
   return (
-    <div className="mx-auto min-h-dvh max-w-xl px-4 py-6 sm:py-10">
+    <div className="grid min-h-dvh gap-3 p-2 sm:p-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+    <aside className="relative hidden overflow-hidden rounded-panel bg-night text-white lg:block"><Streams animated /><div className="absolute inset-0 bg-[linear-gradient(to_top,#04100b,transparent_60%)]" /><p className="absolute inset-x-9 bottom-10 text-[clamp(40px,4.4vw,64px)] leading-[1.03] font-medium tracking-[-.035em]"><span className="block">Your keys.</span><span className="block">Your money.</span> <i className="it">Your call.</i></p></aside>
+    <div className="rounded-panel bg-white px-5 py-6 sm:py-9"><div className="mx-auto max-w-lg">
       <Link href="/"><Logo /></Link>
       <ol className="mt-10 flex gap-2" aria-label="Setup progress">
         {steps.map((s, i) => (
@@ -47,7 +50,7 @@ export default function Start() {
         {step === "connect" && <Connect onDone={check} />}
         {step === "solana" && <SolanaSetup onDone={() => router.replace("/app/add")} />}
       </main>
-    </div>
+    </div></div></div>
   );
 }
 
@@ -73,7 +76,7 @@ function Connect({ onDone }: { onDone: () => Promise<void> }) {
   }
   return (
     <>
-      <h1 className="text-[32px] leading-tight font-semibold">Connect the wallet that holds your USDC</h1>
+      <h1 className="text-[36px] leading-[1.08] font-medium">Connect the wallet that holds your USDC</h1>
       <p className="mt-3 text-muted">You&apos;ll sign a free message to prove it&apos;s yours. It can&apos;t move money.</p>
       <div className="mt-7 space-y-3">
         {wallets?.map((w) => (
@@ -140,7 +143,7 @@ function SolanaSetup({ onDone }: { onDone: () => void }) {
 
   if (mode === "choose") return (
     <>
-      <h1 className="text-[32px] leading-tight font-semibold">Your own wallet on Solana</h1>
+      <h1 className="text-[36px] leading-[1.08] font-medium">Your own wallet on Solana</h1>
       <p className="mt-3 text-muted">This is where your USDC will arrive. Only you hold the keys, so Everkeep can never move or freeze what&apos;s in it.</p>
       <div className="mt-7 space-y-3">
         <Button className="w-full" onClick={() => {
@@ -159,7 +162,7 @@ function SolanaSetup({ onDone }: { onDone: () => void }) {
   );
   if (mode === "words") return (
     <>
-      <h1 className="text-[32px] leading-tight font-semibold">Write down these 12 words</h1>
+      <h1 className="text-[36px] leading-[1.08] font-medium">Write down these 12 words</h1>
       <p className="mt-3 text-muted">They are the only way back into your wallet if you lose this device or forget your password. We never see them and can&apos;t recover them.</p>
       <ol className="mt-6 grid grid-cols-2 gap-x-6 rounded-card bg-surface p-5 sm:grid-cols-3">
         {list.map((w, i) => <li key={i} className="flex gap-3 py-2 text-[17px]"><span className="tnum w-6 text-right text-muted">{i + 1}</span><span className="font-semibold">{w}</span></li>)}
@@ -175,7 +178,7 @@ function SolanaSetup({ onDone }: { onDone: () => void }) {
   );
   if (mode === "confirm") return (
     <form onSubmit={(e) => { e.preventDefault(); if (asked.every((n, i) => answers[i].trim().toLowerCase() === list[n])) go("password"); else setError("Those words don't match. Check what you wrote down."); }}>
-      <h1 className="text-[32px] leading-tight font-semibold">Check your backup</h1>
+      <h1 className="text-[36px] leading-[1.08] font-medium">Check your backup</h1>
       <p className="mt-3 text-muted">Enter these three words from your list.</p>
       <div className="mt-6 space-y-4">
         {asked.map((n, i) => <Field key={n} label={`Word ${n + 1}`} autoComplete="off" autoCapitalize="none" spellCheck={false} value={answers[i]} onChange={(e) => setAnswers(answers.map((a, j) => (j === i ? e.target.value : a)))} />)}
@@ -187,10 +190,10 @@ function SolanaSetup({ onDone }: { onDone: () => void }) {
   );
   if (mode === "restore") return (
     <form onSubmit={(e) => { e.preventDefault(); if (!validWords(words)) return setError("Those aren't valid recovery words. Check the spelling and order."); setWords(normalizeWords(words)); go("password"); }}>
-      <h1 className="text-[32px] leading-tight font-semibold">Restore your wallet</h1>
+      <h1 className="text-[36px] leading-[1.08] font-medium">Restore your wallet</h1>
       <p className="mt-3 text-muted">Enter your 12 recovery words, separated by spaces. They stay in this browser.</p>
       <div className="mt-6 space-y-4">
-        <textarea aria-label="Recovery words" rows={4} autoCapitalize="none" autoComplete="off" spellCheck={false} value={words} onChange={(e) => setWords(e.target.value)} className="w-full rounded-[10px] bg-white p-4 text-base ring-1 ring-inset ring-line" />
+        <textarea aria-label="Recovery words" rows={4} autoCapitalize="none" autoComplete="off" spellCheck={false} value={words} onChange={(e) => setWords(e.target.value)} className="w-full rounded-field bg-white p-4 text-base ring-1 ring-inset ring-line" />
         {errorBox}
         <Button type="submit" className="w-full">Continue</Button>
         <Button look="quiet" className="w-full" onClick={() => go("choose")}>Back</Button>
@@ -199,7 +202,7 @@ function SolanaSetup({ onDone }: { onDone: () => void }) {
   );
   return (
     <form onSubmit={(e) => { e.preventDefault(); if (pw.length < 10) return setError("Use at least 10 characters."); if (pw !== pw2) return setError("The passwords don't match."); void finish(); }}>
-      <h1 className="text-[32px] leading-tight font-semibold">Set a wallet password</h1>
+      <h1 className="text-[36px] leading-[1.08] font-medium">Set a wallet password</h1>
       <p className="mt-3 text-muted">It locks your wallet in this browser. You&apos;ll use it to approve payments and investments.</p>
       <div className="mt-6 space-y-4">
         <Field label="Password" type="password" autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} hint="At least 10 characters" />

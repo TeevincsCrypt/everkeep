@@ -63,7 +63,7 @@ export default function TransferProgress() {
   if (t.status === "awaiting_signature")
     return (
       <Page title="This transfer wasn't sent">
-        <div className="max-w-md space-y-5">
+        <div className="max-w-xl space-y-5 rounded-card bg-white p-6 sm:p-8">
           <Notice tone={t.error ? "bad" : "plain"}>{t.error ?? `Nothing has left your wallet for this ${formatUsd(t.amount)} transfer as far as we can see.`}</Notice>
           <ButtonLink href="/app/add">Start a new transfer</ButtonLink>
           <form className="space-y-3 pt-4" onSubmit={async (e) => { e.preventDefault(); try { await api(`/transfers/${id}/burn`, { body: { hash: hash.trim() } }); setRound((r) => r + 1); } catch (x) { setError(explain(x)); } }}>
@@ -78,7 +78,7 @@ export default function TransferProgress() {
     <Page title={t.status === "completed" ? `${formatUsd(t.received_amount!)} is on Solana` : `Moving ${formatUsd(t.amount)}`}
       intro={t.status === "completed" ? "It's in your own wallet. Next, decide how much is for spending and how much is for investing." : "You can close this page. We'll keep going and it will be here when you return."}>
       <div className="max-w-xl space-y-6">
-        <ol aria-live="polite">
+        <ol aria-live="polite" className="rounded-card bg-white p-6 sm:p-8">
           {steps.map((s, i) => {
             const complete = at > i, active = at === i;
             return (

@@ -11,9 +11,9 @@ export default function Activity() {
   const [filter, setFilter] = useState<Item["type"] | null>(null);
   const items = activityItems(data).filter((i) => !filter || i.type === filter);
   return (
-    <Page title="Activity" intro="Everything that has happened with your money. Receipts open the public Solana record.">
+    <Page title={<i className="it">Activity</i>} intro="Everything that has happened with your money. Receipts open the public Solana record.">
       <div className="mb-5 flex flex-wrap gap-2" role="group" aria-label="Filter activity">
-        {filters.map(([label, v]) => <button key={label} type="button" aria-pressed={filter === v} onClick={() => setFilter(v)} className="min-h-11 rounded-[10px] bg-surface px-4 text-[15px] font-medium text-muted aria-pressed:bg-pine aria-pressed:text-paper">{label}</button>)}
+        {filters.map(([label, v]) => <button key={label} type="button" aria-pressed={filter === v} onClick={() => setFilter(v)} className="min-h-11 rounded-full bg-white px-5 text-[15px] font-medium text-muted aria-pressed:bg-pine aria-pressed:text-paper">{label}</button>)}
       </div>
       {items.length ? <ActivityList items={items} /> : <Empty title="Nothing here yet">When this kind of activity happens, you&apos;ll see it here with its status.</Empty>}
     </Page>
