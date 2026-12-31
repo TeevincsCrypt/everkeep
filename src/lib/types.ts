@@ -6,11 +6,12 @@ export type CardPayment = { id: string; purpose: "card" | "topup"; amount: strin
 export type CardTransaction = { id: string; kind: "purchase" | "refund" | "reversal"; status: string; merchant: string | null; amount: string | null; currency: string; original_amount: string | null; occurred_at: string };
 export type Roundup = { id: string; original_amount: string; rounded_amount: string; roundup_amount: string; status: "saved" | "unfunded" | "reversed" | "kept_after_refund"; suggested_company: string | null; created_at: string; merchant: string | null; provider_reference: string };
 export type Investment = { id: string; provider: string; asset: string; asset_mint: string; amount: string; token_quantity: string | null; token_decimals: number | null; status: string; transaction_hash: string | null; error: string | null; created_at: string };
+export type Send = { id: string; source: string; destination: string; amount: string; status: "sending" | "completed" | "failed"; signature: string; error: string | null; created_at: string };
 export type Overview = {
   evmAddress: string | null; solanaAddress: string | null; solanaWalletType: "everkeep" | "external" | null;
   wallet: { usdc: string; lamports: string } | null;
-  ledger: { spending: string; investment: string; change: string; card_transit: string; invest_transit: string };
-  transfers: Transfer[]; sponsorships: Sponsorship[]; cards: Card[]; cardTransactions: CardTransaction[]; roundups: Roundup[]; investments: Investment[]; cardPayments: CardPayment[];
+  ledger: { spending: string; investment: string; change: string; card_transit: string; invest_transit: string; send_transit: string };
+  transfers: Transfer[]; sponsorships: Sponsorship[]; cards: Card[]; cardTransactions: CardTransaction[]; roundups: Roundup[]; investments: Investment[]; cardPayments: CardPayment[]; sends: Send[];
   preferences: { roundups_enabled: boolean; round_to: string; min_purchase: string; mode: "invest" | "save"; investment_threshold: string; selected_assets: string[] } | null;
   allocations: { id: string; kind: string; created_at: string; amount: string; account: string }[];
   notifications: { id: string; title: string; body: string | null; created_at: string; read_at: string | null }[];
@@ -20,7 +21,7 @@ export type Overview = {
 export function summarize(o: Overview) {
   const n = (s: string | null | undefined) => BigInt(s ?? 0);
   const l = o.ledger;
-  const earmarked = n(l.spending) + n(l.investment) + n(l.change) + n(l.card_transit) + n(l.invest_transit);
+  const earmarked = n(l.spending) + n(l.investment) + n(l.change) + n(l.card_transit) + n(l.invest_transit) + n(l.send_transit);
   const free = o.wallet ? n(o.wallet.usdc) - earmarked : null;
   const card = o.cards.filter((c) => c.status !== "failed").reduce((a, c) => a + n(c.provider_balance), 0n);
   const invested = o.investments.filter((i) => i.status === "completed").reduce((a, i) => a + n(i.amount), 0n);

@@ -22,7 +22,7 @@ export default function CardPage() {
   const [panel, setPanel] = useState<Panel>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const items = activityItems({ ...data, transfers: [], sponsorships: [], roundups: [], investments: [], allocations: [] });
+  const items = activityItems({ ...data, sends: [], transfers: [], sponsorships: [], roundups: [], investments: [], allocations: [] });
   const open = data.cardPayments.find((p) => ["sending", "paid", "needs_review"].includes(p.status));
   const waiting = !!open || !!card?.activation_pending;
   useEffect(() => {

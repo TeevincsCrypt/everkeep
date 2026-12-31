@@ -1,7 +1,7 @@
 import type { Tx } from "./db";
 
 export type Account =
-  | "wallet" | "external" | "spending" | "investment" | "change" | "card_transit" | "invest_transit";
+  | "wallet" | "external" | "spending" | "investment" | "change" | "card_transit" | "invest_transit" | "send_transit";
 
 export class InsufficientFunds extends Error {
   constructor(public account: Account) {
@@ -17,7 +17,7 @@ export async function lockUser(tx: Tx, userId: string) {
 
 export async function getBalances(tx: Tx, userId: string): Promise<Record<Account, bigint>> {
   const out: Record<Account, bigint> = {
-    wallet: 0n, external: 0n, spending: 0n, investment: 0n, change: 0n, card_transit: 0n, invest_transit: 0n,
+    wallet: 0n, external: 0n, spending: 0n, investment: 0n, change: 0n, card_transit: 0n, invest_transit: 0n, send_transit: 0n,
   };
   for (const r of await tx`select account, amount from balances where user_id = ${userId}`)
     out[r.account as Account] = r.amount as bigint;
@@ -26,7 +26,7 @@ export async function getBalances(tx: Tx, userId: string): Promise<Record<Accoun
 
 /** USDC in the user's wallet that already has a purpose. */
 export const earmarked = (b: Record<Account, bigint>) =>
-  b.spending + b.investment + b.change + b.card_transit + b.invest_transit;
+  b.spending + b.investment + b.change + b.card_transit + b.invest_transit + b.send_transit;
 
 /**
  * Move money between two accounts. `reference` makes it idempotent:

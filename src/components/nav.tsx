@@ -1,13 +1,14 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowDownToLine, CandlestickChart, ChartNoAxesColumn, CreditCard, House, List, PiggyBank, Settings } from "lucide-react";
+import { ArrowDownToLine, ArrowUpRight, CandlestickChart, ChartNoAxesColumn, CreditCard, House, List, PiggyBank, Settings } from "lucide-react";
 import { isMainnet, otherSite } from "@/lib/chains";
 import { Logo } from "./ui";
 
 const links = [
   { href: "/app", label: "Home", icon: House, mobile: true },
   { href: "/app/add", label: "Add money", icon: ArrowDownToLine, mobile: false },
+  { href: "/app/send", label: "Send money", icon: ArrowUpRight, mobile: false },
   { href: "/app/card", label: "Card", icon: CreditCard, mobile: true },
   { href: "/app/vault", label: "Change Vault", short: "Vault", icon: PiggyBank, mobile: true },
   { href: "/app/portfolio", label: "Investments", short: "Invest", icon: ChartNoAxesColumn, mobile: true },

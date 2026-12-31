@@ -17,6 +17,10 @@ Built for the Vibed Solana Hackathon. Main track: **Bring Users to Solana**. Sec
 7. **Round up.** Spend $8.40 and $0.60 moves from your investing reserve into your Change Vault.
 8. **Invest it** in tokenized stocks, after seeing the price and signing with your own wallet.
 
+## Sending money out
+
+`/app/send` sends USDC from the person's own wallet to any Solana address. They pick which money it comes from, see the full address again before approving, and sign with their own wallet. Everkeep pays the network fee. If the recipient has never held USDC, the sender pays a small SOL deposit to open their account (0.00075 SOL when this was written), because whoever owns that account could otherwise close it and keep Everkeep's deposit. The browser checks that the transaction pays exactly that amount to exactly that address before it is signed.
+
 ## Trading terminal
 
 `/trade` is a dark trading terminal built on Vibed's Terminal API: token lists, search, charts, latest trades, top holders, and buying and selling with USDC. People connect Phantom, Solflare or Backpack, and that wallet signs every trade. The name, logo, accent colour and fee come from the Vibed panel.
@@ -93,6 +97,7 @@ tests           unit, database, on-chain comparison and browser checks
 
 - Tokenized stocks trade on Solana mainnet only, so buying is off on the test network. They aren't available to everyone and may not carry shareholder rights.
 - Vibed's docs don't say how a refund points to its purchase. Everkeep matches on shop and exact amount. Partial refunds leave the round-up in place.
+- Sending out is USDC on Solana only, with no memo, so it doesn't suit exchanges that require one.
 - Browser wallets only. There is no WalletConnect yet, so on a phone use the browser inside your wallet app.
 - A card payment that arrives but fails at the provider is flagged in the server log and to the user. There is no admin screen.
 

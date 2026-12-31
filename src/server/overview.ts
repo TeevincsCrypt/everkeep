@@ -8,7 +8,7 @@ import { cardsReady } from "./vibed";
 
 export async function overview(userId: string) {
   const sql = db();
-  const [wallets, ledger, transfers, sponsorships, cards, cardTransactions, roundups, investments, cardPayments, prefs, allocations, notifications, vault] = await Promise.all([
+  const [wallets, ledger, transfers, sponsorships, cards, cardTransactions, roundups, investments, cardPayments, prefs, allocations, notifications, vault, sends] = await Promise.all([
     sql`select chain, wallet_type, address from wallets where user_id = ${userId}`,
     sql.begin((tx) => getBalances(tx, userId)),
     sql`select id, source_chain, status, amount, received_amount, burn_tx, mint_tx, error, created_at, completed_at from transfers where user_id = ${userId} order by created_at desc limit 50`,
@@ -26,6 +26,7 @@ export async function overview(userId: string) {
     sql`select id, title, body, created_at, read_at from notifications where user_id = ${userId} order by created_at desc limit 20`,
     sql`select coalesce(sum(roundup_amount) filter (where status in ('saved','kept_after_refund')), 0)::bigint as total,
         coalesce(sum(roundup_amount) filter (where status = 'unfunded'), 0)::bigint as unfunded from roundups where user_id = ${userId}`,
+    sql`select id, source, destination, amount, status, signature, error, created_at from sends where user_id = ${userId} and status <> 'awaiting_approval' order by created_at desc limit 50`,
   ]);
   const solana = wallets.find((w) => w.chain === "solana");
   const wallet = solana
@@ -37,7 +38,7 @@ export async function overview(userId: string) {
   return {
     evmAddress: wallets.find((w) => w.chain === "base")?.address ?? null,
     solanaAddress: solana?.address ?? null, solanaWalletType: solana?.wallet_type ?? null,
-    wallet, ledger, transfers, sponsorships, cards, cardTransactions, roundups, investments, cardPayments,
+    wallet, ledger, transfers, sponsorships, cards, cardTransactions, roundups, investments, cardPayments, sends,
     preferences: prefs[0] ?? null, allocations, notifications, vault: vault[0],
     capabilities: { cards: cardsReady(), money: await hasMoneyAccess(userId), investing: isMainnet && !!process.env.TOKENIZED_STOCK_API_KEY },
   };

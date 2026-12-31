@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { network, solanaTxUrl } from "@/lib/chains";
 import { formatUsd, toDecimal } from "@/lib/money";
 import type { Overview, Transfer } from "@/lib/types";
-import { Pill, type Tone, when } from "./ui";
+import { Pill, shortAddress, type Tone, when } from "./ui";
 
 export const transferStatus: Record<Transfer["status"], [string, Tone]> = {
   awaiting_signature: ["Not sent", "plain"], burn_submitted: ["Confirming", "wait"], awaiting_attestation: ["Verifying", "wait"],
@@ -28,6 +28,7 @@ export function activityItems(o: Overview): Item[] {
     ...o.cardPayments.filter((p) => !["awaiting_payment", "expired"].includes(p.status)).map((p): Item => ({ id: p.id, at: p.created_at, type: "card", title: p.purpose === "card" ? "New virtual card" : "Card top-up", detail: p.livemode ? undefined : "Test", amount: formatUsd(p.pay_amount), status: paymentStatus[p.status] ?? [p.status, "plain"], proof: p.signature ? solanaTxUrl(p.signature) : undefined })),
     ...o.roundups.map((r): Item => ({ id: r.id, at: r.created_at, type: "vault", title: "Spare change", detail: r.merchant ? `From ${r.merchant}` : undefined, amount: `+${formatUsd(r.roundup_amount)}`, status: statusOf(r.status) })),
     ...o.investments.map((i): Item => ({ id: i.id, at: i.created_at, type: "invest", title: `Bought ${i.asset}`, amount: formatUsd(i.amount), status: statusOf(i.status), proof: i.transaction_hash ? solanaTxUrl(i.transaction_hash) : undefined })),
+    ...o.sends.map((s): Item => ({ id: s.id, at: s.created_at, type: "wallet", title: `Sent to ${shortAddress(s.destination)}`, amount: s.status === "failed" ? formatUsd(s.amount) : `-${formatUsd(s.amount)}`, status: s.status === "sending" ? ["Sending", "wait"] : statusOf(s.status), proof: s.status === "completed" ? solanaTxUrl(s.signature) : undefined })),
     ...o.allocations.map((a): Item => ({ id: a.id, at: a.created_at, type: "wallet", title: `${a.kind === "allocate_in" ? "Set aside for" : "Released from"} ${a.account === "spending" ? "spending" : "investing"}`, amount: formatUsd(a.amount), status: ["Completed", "good"] })),
   ];
   return items.sort((a, b) => b.at.localeCompare(a.at));

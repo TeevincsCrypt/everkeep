@@ -26,7 +26,7 @@ export default function Portfolio() {
   const lastShop = data.roundups.find((r) => r.status === "saved" && r.suggested_company)?.merchant ?? null;
   const suggestion = assets && suggestAsset(lastShop, assets.map((a) => a.ticker), preferred);
   const suggested = suggestion && assets?.find((a) => a.ticker === suggestion.ticker);
-  const items = activityItems({ ...data, transfers: [], sponsorships: [], cardTransactions: [], cardPayments: [], roundups: [], allocations: [] });
+  const items = activityItems({ ...data, sends: [], transfers: [], sponsorships: [], cardTransactions: [], cardPayments: [], roundups: [], allocations: [] });
 
   const held = new Map<string, { asset: string; cost: bigint; qty: number; mint: string }>();
   for (const i of data.investments.filter((x) => x.status === "completed")) {

@@ -119,7 +119,7 @@ export default function AddMoney() {
           <p className="mt-3 text-sm text-muted">Your wallet shows the {from.name} network fee separately. The transfer uses Circle&apos;s Cross-Chain Transfer Protocol, so you receive real USDC, not a wrapped version.</p>
         </div>
       </div>
-      {data.transfers.length > 0 && <Section title="Your transfers"><ActivityList items={activityItems({ ...data, sponsorships: [], cardTransactions: [], cardPayments: [], roundups: [], investments: [], allocations: [] })} /></Section>}
+      {data.transfers.length > 0 && <Section title="Your transfers"><ActivityList items={activityItems({ ...data, sends: [], sponsorships: [], cardTransactions: [], cardPayments: [], roundups: [], investments: [], allocations: [] })} /></Section>}
     </Page>
   );
 }

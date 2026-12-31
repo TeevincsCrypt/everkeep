@@ -29,7 +29,8 @@ export function createAtaIdempotent(payer: PublicKey, owner: PublicKey, mint: Pu
 export function transferChecked(p: { source: PublicKey; mint: PublicKey; destination: PublicKey; owner: PublicKey; amount: bigint; decimals: number }) {
   const data = Buffer.alloc(10);
   data[0] = 12;
-  data.writeBigUInt64LE(p.amount, 1);
+  // Not writeBigUInt64LE: this also runs in browsers, where Buffer doesn't have it.
+  new DataView(data.buffer, data.byteOffset).setBigUint64(1, p.amount, true);
   data[9] = p.decimals;
   return new TransactionInstruction({
     programId: TOKEN_PROGRAM, data,

@@ -159,8 +159,32 @@ export async function findMint(nonce: Uint8Array, tokenAccount: string) {
 
 const b64 = (b: Uint8Array) => Buffer.from(b).toString("base64");
 
-/** USDC from the user to `payAddress`. Everkeep is fee payer; the user is the only one who can authorise the transfer. */
-export async function buildUsdcPayment(owner: string, payAddress: string, amount: bigint) {
+/** Who is on the other end of a send, and what it costs to open a USDC account for them if they have none. */
+export async function recipient(address: string) {
+  const c = connection();
+  const key = new PublicKey(address);
+  // Addresses made by programs have no private key behind them, so most can't pass money on.
+  if (!PublicKey.isOnCurve(key.toBytes())) return { isWallet: false, canReceive: false, neverUsed: false, openingCost: 0n, walletMinimum: 0n };
+  const [[account, usdc], opening, minimum] = await Promise.all([
+    c.getMultipleAccountsInfo([key, usdcAccount(address)]), c.getMinimumBalanceForRentExemption(165), c.getMinimumBalanceForRentExemption(0),
+  ]);
+  return {
+    isWallet: !account || (account.owner.equals(SystemProgram.programId) && !account.executable),
+    // Token account layout: owner at bytes 32-64, state at 108 (2 is frozen, which Circle can do).
+    canReceive: !usdc || (usdc.data[108] === 1 && usdc.data.subarray(32, 64).equals(key.toBuffer())),
+    neverUsed: !account && !usdc,
+    openingCost: usdc ? 0n : BigInt(opening),
+    /** Solana refuses to leave a wallet holding less than this, unless it is emptied. */
+    walletMinimum: BigInt(minimum),
+  };
+}
+
+/**
+ * USDC from the user to `payAddress`. Everkeep is fee payer; the user is the only one who can authorise the transfer.
+ * `opener` pays to open the recipient's USDC account if needed. For addresses people choose it must be the sender:
+ * whoever owns that account can close it and keep the deposit, which would drain the fee wallet.
+ */
+export async function buildUsdcPayment(owner: string, payAddress: string, amount: bigint, opener?: string) {
   const c = connection();
   const payer = relayer().publicKey;
   const [from, to] = [new PublicKey(owner), new PublicKey(payAddress)];
@@ -170,7 +194,7 @@ export async function buildUsdcPayment(owner: string, payAddress: string, amount
     instructions: [
       ComputeBudgetProgram.setComputeUnitLimit({ units: 80_000 }),
       ComputeBudgetProgram.setComputeUnitPrice({ microLamports: PRIORITY }),
-      createAtaIdempotent(payer, to, USDC),
+      createAtaIdempotent(opener ? new PublicKey(opener) : payer, to, USDC),
       transferChecked({ source: associatedTokenAddress(from, USDC), mint: USDC, destination: associatedTokenAddress(to, USDC), owner: from, amount, decimals: 6 }),
     ],
   }).compileToV0Message();
