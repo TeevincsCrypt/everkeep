@@ -20,7 +20,7 @@ const faqs = [
   ["What if I lose my device?", "Your 12 recovery words restore the wallet in Everkeep, or in other Solana wallets such as Phantom. We can't recover them for you."],
 ];
 const holders = [
-  ["In your wallet", "You hold it", "USDC you bring over, your investing reserve and your spare change. Everkeep can't move any of it without your approval."],
+  ["In your wallet", "You hold it", "USDC you bring over, money set aside for investing and your spare change. Everkeep can't move any of it without your approval."],
   ["On your virtual card", "The card provider holds it", "A prepaid balance for everyday payments. You choose when to top up and how much, and can freeze the card at any time."],
   ["In your investments", "You hold the tokens", "Tokenized stocks arrive in your own Solana wallet. Availability depends on where you live."],
 ];

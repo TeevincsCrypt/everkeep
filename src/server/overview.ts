@@ -17,7 +17,7 @@ export async function overview(userId: string) {
     sql`select id, kind, status, merchant, amount, currency, original_amount, occurred_at from card_transactions where user_id = ${userId} order by occurred_at desc limit 50`,
     sql`select r.id, r.original_amount, r.rounded_amount, r.roundup_amount, r.status, r.suggested_company, r.created_at, t.merchant, t.provider_reference
         from roundups r join card_transactions t on t.id = r.transaction_id where r.user_id = ${userId} order by r.created_at desc limit 50`,
-    sql`select id, provider, asset, asset_mint, amount, token_quantity, token_decimals, status, transaction_hash, error, created_at from investments where user_id = ${userId} and status <> 'expired' order by created_at desc limit 50`,
+    sql`select id, provider, asset, asset_mint, amount, source, token_quantity, token_decimals, status, transaction_hash, error, created_at from investments where user_id = ${userId} and status <> 'expired' order by created_at desc limit 50`,
     sql`select id, purpose, amount, pay_amount, partner_fee, status, livemode, signature, error, expires_at, created_at from card_payments where user_id = ${userId} and status not in ('creating','failed') order by created_at desc limit 30`,
     sql`select roundups_enabled, round_to, min_purchase, mode, investment_threshold, selected_assets from investment_preferences where user_id = ${userId}`,
     sql`select t.id, t.kind, t.created_at, max(e.amount) as amount, max(e.account) filter (where e.account <> 'wallet') as account

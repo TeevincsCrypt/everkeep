@@ -3,7 +3,7 @@ import { PublicKey } from "@solana/web3.js";
 import { formatUsd, toDecimal } from "@/lib/money";
 import { db } from "./db";
 import { UserError } from "./http";
-import { type Account, earmarked, getBalances, lockUser, move } from "./ledger";
+import { type Account, available, getBalances, lockUser, move } from "./ledger";
 import { notify } from "./notify";
 import { broadcast, buildUsdcPayment, checkSigned, cosign, recipient, relayerLamports, transactionOutcome, walletBalances } from "./solana";
 
@@ -13,14 +13,8 @@ const labels: Record<Source, string> = { wallet: "not allocated", spending: "in 
 /** Enough for Everkeep to pay the network fee on one send. */
 const SEND_FEE = 100_000n;
 
-/** What can leave from one place without touching money set aside for anything else. */
-function sendable(b: Record<Account, bigint>, usdc: bigint, source: Source) {
-  const own = source === "wallet" ? 0n : b[source];
-  const free = usdc - (earmarked(b) - own);
-  return source === "wallet" || free < own ? free : own;
-}
 function requireFunds(b: Record<Account, bigint>, usdc: bigint, source: Source, amount: bigint) {
-  const max = sendable(b, usdc, source);
+  const max = available(b, usdc, source);
   if (amount > max) throw new UserError(`You have ${formatUsd(max > 0n ? max : 0n)} ${labels[source]} that can be sent.`, 409);
 }
 async function ownWallet(userId: string) {

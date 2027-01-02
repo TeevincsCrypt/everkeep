@@ -15,7 +15,7 @@ Built for the Vibed Solana Hackathon. Main track: **Bring Users to Solana**. Sec
 5. **Decide the split** between spending and investing.
 6. **Get a virtual card** from Vibed, paid from your spending money. Online, Apple Pay and Google Pay.
 7. **Round up.** Spend $8.40 and $0.60 moves from your investing reserve into your Change Vault.
-8. **Invest it** in tokenized stocks, after seeing the price and signing with your own wallet.
+8. **Invest** your change, or money you set aside, in tokenized stocks, after seeing the price and signing with your own wallet.
 
 ## Sending money out
 

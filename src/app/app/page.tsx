@@ -34,8 +34,9 @@ export default function Home() {
           <div className="mt-14">
             <SplitBar onDark parts={[
               { label: "Spending", amount: BigInt(l.spending) + BigInt(l.card_transit), color: "#d9efdf" }, { label: "Virtual card", amount: s.card, color: "#8fd3ab" },
-              { label: "Investing", amount: BigInt(l.investment), color: "#5fc48d" }, { label: "Change Vault", amount: BigInt(l.change) + BigInt(l.invest_transit), color: "#e9c46a" },
+              { label: "Investing", amount: BigInt(l.investment), color: "#5fc48d" }, { label: "Change Vault", amount: BigInt(l.change), color: "#e9c46a" },
               { label: "Invested, at cost", amount: s.invested, color: "#b7a5e0" }, { label: "Not allocated", amount: s.unallocated, color: "#7f958b" },
+              ...(l.invest_transit === "0" ? [] : [{ label: "Being invested", amount: BigInt(l.invest_transit), color: "#c9b8f0" }]),
               ...(l.send_transit === "0" ? [] : [{ label: "Being sent", amount: BigInt(l.send_transit), color: "#e0a899" }]),
             ]} />
           </div>

@@ -8,7 +8,7 @@
 
 **Short description**
 
-Everkeep takes someone holding USDC on Base, Ethereum, Arbitrum, Optimism, Polygon or Avalanche and gives them a working financial life on Solana. They connect MetaMask, get a Solana wallet they control, and move real USDC with Circle's CCTP. Everkeep covers the network fees, so they never have to buy SOL first. They then fund a Vibed virtual card and spend. Each purchase is rounded up, and the spare change is set aside for tokenized stocks they choose and approve themselves.
+Everkeep takes someone holding USDC on Base, Ethereum, Arbitrum, Optimism, Polygon or Avalanche and gives them a working financial life on Solana. They connect MetaMask, get a Solana wallet they control, and move real USDC with Circle's CCTP. Everkeep covers the network fees, so they never have to buy SOL first. They then fund a Vibed virtual card and spend. Each purchase is rounded up, and the spare change is set aside for tokenized stocks they choose and approve themselves. They can also set USDC aside and invest it directly, with no card needed.
 
 There is also a trading terminal for any Solana token, with search, charts, latest trades and top holders, signed by the person's own Phantom, Solflare or Backpack. And money is never stuck: people can send their USDC to any Solana address, with Everkeep paying the network fee.
 

@@ -1,18 +1,19 @@
 "use client";
+import { useSearchParams } from "next/navigation";
 import { useRef, useState } from "react";
 import { useOverview } from "@/components/overview";
 import { SplitBar } from "@/components/split-bar";
-import { Button, Field, Notice, Page } from "@/components/ui";
+import { Button, ButtonLink, Field, Notice, Page } from "@/components/ui";
 import { api, explain } from "@/lib/api";
 import { formatUsd, parseUsd, toDecimal } from "@/lib/money";
 import { summarize } from "@/lib/types";
 
-const buckets = { spending: ["Spending", "For topping up your virtual card."], investment: ["Investing", "Pays for round-ups. It can't be used to fund your card."] } as const;
+const buckets = { spending: ["Spending", "For topping up your virtual card."], investment: ["Investing", "Buys the stocks you choose and pays for round-ups. It can't fund your card."] } as const;
 
 export default function Allocate() {
   const { data, refresh } = useOverview();
   const s = summarize(data);
-  const [bucket, setBucket] = useState<keyof typeof buckets>("spending");
+  const [bucket, setBucket] = useState<keyof typeof buckets>(useSearchParams().get("for") === "investing" ? "investment" : "spending");
   const [direction, setDirection] = useState<"in" | "out">("in");
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
@@ -67,6 +68,7 @@ export default function Allocate() {
         </div>
         {amount !== null && amount > max && <Notice tone="bad">That&apos;s more than the {formatUsd(max)} available.</Notice>}
         {msg && <Notice tone={msg.tone}>{msg.text}</Notice>}
+        {msg?.tone === "good" && bucket === "investment" && direction === "in" && data.capabilities.investing && <ButtonLink look="soft" href="/app/portfolio" className="w-full">Choose a stock</ButtonLink>}
         <Button type="submit" className="w-full" disabled={!ok} busy={busy}>{direction === "in" ? "Set aside" : "Release"} {ok ? formatUsd(amount) : ""}</Button>
       </form>
     </Page>

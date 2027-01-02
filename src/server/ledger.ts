@@ -28,6 +28,13 @@ export async function getBalances(tx: Tx, userId: string): Promise<Record<Accoun
 export const earmarked = (b: Record<Account, bigint>) =>
   b.spending + b.investment + b.change + b.card_transit + b.invest_transit + b.send_transit;
 
+/** What can leave from one place without touching money set aside for anything else. `usdc` is what the wallet really holds. */
+export function available(b: Record<Account, bigint>, usdc: bigint, source: "wallet" | "spending" | "investment" | "change") {
+  const own = source === "wallet" ? 0n : b[source];
+  const free = usdc - (earmarked(b) - own);
+  return source === "wallet" || free < own ? free : own;
+}
+
 /**
  * Move money between two accounts. `reference` makes it idempotent:
  * returns false, changing nothing, if that reference was already posted.
