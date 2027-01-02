@@ -10,6 +10,7 @@ import { signTransaction } from "@/lib/sign";
 import { summarize } from "@/lib/types";
 
 type Asset = { ticker: string; symbol: string; name: string; mint: string; price: number | null; change24h: number | null; logo: string | null };
+const MIN = 1_000_000n; // $1, also enforced by the server
 const usd = (n: number) => n.toLocaleString("en-US", { style: "currency", currency: "USD" });
 
 export default function Portfolio() {
@@ -49,17 +50,18 @@ export default function Portfolio() {
     <Page title={<>Your <i className="it">investments</i></>} intro="Tokenized stocks bought with your spare change, held in your own Solana wallet.">
       <div className="grid gap-3 sm:grid-cols-2"><div className="rounded-card bg-white p-6 sm:p-7"><p className="text-muted">Invested, at cost</p><p className="tnum mt-1 text-[48px] leading-none font-medium">{formatUsd(summarize(data).invested)}</p></div><div className="rounded-card bg-[linear-gradient(160deg,#dff5e8,#a5dfc0)] p-6 sm:p-7"><p className="text-pine">Change ready to invest</p><p className="tnum mt-1 text-[48px] leading-none font-medium text-leaf-dark">{formatUsd(change)}</p></div></div>
       {error && <div className="mt-6"><Notice tone="bad">{error}</Notice></div>}
-      {suggested && change >= 1_000_000n && <section className="mt-8 flex flex-wrap items-center justify-between gap-4 rounded-card bg-mint p-6"><div><p className="text-lg font-semibold">Invest your change in {suggested.name}?</p><p className="mt-1 text-leaf-dark">{suggestion.reason === "merchant" ? `Suggested because you shopped at ${lastShop}.` : "Your preferred company."} Nothing is bought until you approve.</p></div><Button onClick={() => setBuying(suggested)}>Review</Button></section>}
+      {suggested && change >= MIN && <section className="mt-8 flex flex-wrap items-center justify-between gap-4 rounded-card bg-mint p-6"><div><p className="text-lg font-semibold">Invest your change in {suggested.name}?</p><p className="mt-1 text-leaf-dark">{suggestion.reason === "merchant" ? `Suggested because you shopped at ${lastShop}.` : "Your preferred company."} Nothing is bought until you approve.</p></div><Button onClick={() => setBuying(suggested)}>Review</Button></section>}
       {held.size > 0 && <Section title="What you hold"><ul className="divide-y divide-line rounded-card bg-white px-5 py-2 sm:px-7">{[...held.values()].map((h) => { const price = assets?.find((a) => a.mint === h.mint)?.price; return <li key={h.mint} className="flex items-center justify-between py-3.5"><div><p className="font-medium">{h.asset}</p><p className="tnum text-sm text-muted">{h.qty.toLocaleString("en-US", { maximumFractionDigits: 6 })} tokens</p></div><div className="text-right"><p className="tnum font-medium">{price ? usd(price * h.qty) : "Price unavailable"}</p><p className="tnum text-sm text-muted">Cost {formatUsd(h.cost)}</p></div></li>; })}</ul></Section>}
       <Section title="Companies">
         {!on ? <Empty title="Buying isn't available here yet" action={<ButtonLink look="quiet" href="/app/vault">Go to your Change Vault</ButtonLink>}>Tokenized stocks trade only on Solana&apos;s main network, so there is nothing real to buy on this version. Your change keeps adding up, and we won&apos;t show you a pretend purchase.</Empty>
           : !assets ? !error && <div className="h-40 animate-pulse rounded-card bg-surface" /> : <>
+            {change < MIN && <div className="mb-5"><Notice tone="wait">You can invest once your Change Vault reaches {formatUsd(MIN)}. It has {formatUsd(change)} now.</Notice></div>}
             <Field label="Find a company" value={query} onChange={(e) => setQuery(e.target.value)} />
             <ul className="mt-4 divide-y divide-line rounded-card bg-white px-5 py-2 sm:px-7">
               {shown.map((a) => (
                 <li key={a.mint} className="flex flex-wrap items-center justify-between gap-3 py-3">
                   <div className="min-w-0"><p className="truncate font-medium">{a.name}</p><p className="tnum text-sm text-muted">{a.symbol}{a.price ? `, ${usd(a.price)}` : ""}{a.change24h != null ? ` (${a.change24h > 0 ? "+" : ""}${a.change24h.toFixed(1)}% today)` : ""}</p></div>
-                  <div className="flex gap-2"><Button look="quiet" aria-pressed={preferred.includes(a.ticker)} className="aria-pressed:bg-mint" onClick={() => toggle(a.ticker)}>{preferred.includes(a.ticker) ? "Preferred" : "Prefer"}</Button><Button look="soft" disabled={change < 1_000_000n} onClick={() => setBuying(a)}>Invest</Button></div>
+                  <div className="flex gap-2"><Button look="quiet" aria-pressed={preferred.includes(a.ticker)} className="aria-pressed:bg-mint" onClick={() => toggle(a.ticker)}>{preferred.includes(a.ticker) ? "Preferred" : "Prefer"}</Button><Button look="soft" onClick={() => setBuying(a)}>Invest</Button></div>
                 </li>
               ))}
             </ul>
@@ -67,8 +69,24 @@ export default function Portfolio() {
           </>}
       </Section>
       <Section title="History">{items.length ? <ActivityList items={items} /> : <Empty title="No investments yet">Purchases you approve will be listed here with their Solana receipt.</Empty>}</Section>
-      <Dialog open={!!buying} onClose={() => setBuying(null)} title={`Invest in ${buying?.name ?? ""}`}>{buying && <Buy asset={buying} max={change} onDone={() => setBuying(null)} />}</Dialog>
+      <Dialog open={!!buying} onClose={() => setBuying(null)} title={`Invest in ${buying?.name ?? ""}`}>{buying && (change < MIN ? <NotYet change={change} /> : <Buy asset={buying} max={change} onDone={() => setBuying(null)} />)}</Dialog>
     </Page>
+  );
+}
+
+/** Shown instead of the order form until there is enough change, so the button always explains itself. */
+function NotYet({ change }: { change: bigint }) {
+  const { data } = useOverview();
+  const [step, label, href] = !data.cards.length ? ["Get a virtual card first. Each purchase you make with it is rounded up, and the difference goes into your vault.", "Get a virtual card", "/app/card"]
+    : data.preferences?.roundups_enabled === false ? ["Round-ups are switched off. Turn them on and each card purchase will add to your vault.", "Turn on round-ups", "/app/vault"]
+    : BigInt(data.ledger.investment) === 0n ? ["Round-ups are paid from your investing reserve, which is empty. Set some USDC aside, then use your card.", "Add to the reserve", "/app/allocate"]
+    : ["Use your virtual card, and the rounded-up change from each purchase will add to your vault.", "See your Change Vault", "/app/vault"];
+  return (
+    <div className="space-y-4">
+      <dl><Row label="In your Change Vault">{formatUsd(change)}</Row><Row label="Smallest investment">{formatUsd(MIN)}</Row></dl>
+      <p className="leading-relaxed text-muted">You need {formatUsd(MIN - change)} more. Investments are paid for with your spare change. {step}</p>
+      <ButtonLink href={href} className="w-full">{label}</ButtonLink>
+    </div>
   );
 }
 
@@ -88,7 +106,7 @@ function Buy({ asset, max, onDone }: { asset: Asset; max: bigint; onDone: () => 
     <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); void run(async () => setOrder(await prepare())); }}>
       <Field label="Amount from your Change Vault" inputMode="decimal" value={text} onChange={(e) => { setText(e.target.value); key.current = null; }} hint={`${formatUsd(max)} available, from $1`} />
       {error && <Notice tone="bad">{error}</Notice>}
-      <Button type="submit" className="w-full" busy={busy} disabled={!amount || amount < 1_000_000n || amount > max}>Review</Button>
+      <Button type="submit" className="w-full" busy={busy} disabled={!amount || amount < MIN || amount > max}>Review</Button>
     </form>
   );
   return (
